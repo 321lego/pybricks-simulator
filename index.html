@@ -1,0 +1,2065 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Pybricks Fahrtvorschau</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: links Code und Hinweise, rechts Draufsicht mit Steuerung; unter 900px untereinander */
+:root {
+  --bg: #f2f5f8;
+  --surface: #ffffff;
+  --stage: #fbfcfd;
+  --fg: #13202c;
+  --muted: #58697a;
+  --line: #d6dee6;
+  --grid: #e4eaf0;
+  --accent: #1c6fd6;
+  --accent-fg: #ffffff;
+  --robot: #f2b705;
+  --robot-edge: #4a3800;
+  --action: #d9541e;
+  --warn: #9a5b00;
+  --danger: #c62828;
+  --danger-fg: #ffffff;
+  --font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-head: 'IBM Plex Sans Condensed', 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f161d; --surface: #17212a; --stage: #121b23; --fg: #e6edf3; --muted: #8fa0b0;
+    --line: #2a3845; --grid: #1d2934; --accent: #5aa2ff; --accent-fg: #07121e;
+    --robot: #f2b705; --robot-edge: #1a1400; --action: #ff8a5c; --warn: #f0b255; --danger: #ff6b6b; --danger-fg: #1a0505;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f161d; --surface: #17212a; --stage: #121b23; --fg: #e6edf3; --muted: #8fa0b0;
+  --line: #2a3845; --grid: #1d2934; --accent: #5aa2ff; --accent-fg: #07121e;
+  --robot: #f2b705; --robot-edge: #1a1400; --action: #ff8a5c; --warn: #f0b255; --danger: #ff6b6b; --danger-fg: #1a0505;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 14px; line-height: 1.5;
+  padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1240px; margin: 0 auto; }
+header h1 { font-family: var(--font-head); font-weight: 600; font-size: 26px; letter-spacing: .01em; margin: 0 0 2px; text-wrap: balance; }
+header p { margin: 0 0 18px; color: var(--muted); max-width: 62ch; }
+.layout { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .layout { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); align-items: start; } }
+.pane { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+.pane-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+h2 { font-family: var(--font-head); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0; }
+textarea {
+  width: 100%; height: 360px; resize: vertical;
+  font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; tab-size: 4;
+  background: var(--bg); color: var(--fg);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+}
+textarea:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.speeds { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+.speeds label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+input[type="number"], select {
+  font: inherit; font-size: 13px; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; min-width: 0;
+}
+input[type="number"] { width: 110px; font-family: var(--font-mono); }
+h2.sub { margin: 18px 0 2px; }
+.matrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.matrow input[type="file"] { font-size: 12px; max-width: 100%; min-width: 0; color: var(--muted); }
+.matrow .chk { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.hint { font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+.notes { margin: 10px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--warn); display: grid; gap: 2px; }
+.notes li { overflow-wrap: anywhere; }
+.notes .ln { font-family: var(--font-mono); }
+button {
+  font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+  color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px;
+}
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); min-width: 88px; }
+button:disabled { opacity: .5; cursor: default; }
+.stage { aspect-ratio: 4 / 3; min-height: 280px; background: var(--stage); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; position: relative; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.controls input[type="range"] { flex: 1 1 180px; min-width: 0; accent-color: var(--accent); }
+.time { font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); min-width: 9.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 16px; margin: 14px 0 0; }
+.stats div { min-width: 0; }
+.stats dt { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.stats dd { margin: 0; font-family: var(--font-mono); font-size: 13.5px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.steps-head { margin: 16px 0 6px; }
+ol.steps { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+ol.steps li + li { border-top: 1px solid var(--line); }
+ol.steps button {
+  display: grid; grid-template-columns: 3.4em minmax(0, 1fr) auto; gap: 8px; width: 100%;
+  text-align: left; border: 0; border-radius: 0; background: transparent; padding: 6px 10px; font-weight: 400;
+}
+ol.steps button:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+ol.steps button.active { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+ol.steps .ln, ol.steps .tm { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+ol.steps .lb { overflow-wrap: anywhere; }
+ol.steps .empty { padding: 10px; color: var(--muted); }
+.caption { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+canvas { touch-action: none; }
+.notes li.hit button { all: unset; cursor: pointer; color: var(--danger); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.notes li.hit button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#objs { display: grid; gap: 8px; margin-top: 10px; }
+.obj { border: 1px solid var(--line); border-radius: 8px; padding: 8px; display: grid; gap: 8px; min-width: 0; }
+.obj.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.obj-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.obj-head input[type="text"] { flex: 1 1 110px; min-width: 0; font: inherit; font-size: 13px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+.obj-head .chk { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+.obj-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; }
+.obj-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); min-width: 0; }
+.obj-grid input { width: 100%; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+.savebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; font-size: 12.5px; color: var(--muted); }
+.savebar .err { color: var(--danger); }
+.modes { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+.modes button { border: 0; border-radius: 0; padding: 7px 16px; background: transparent; }
+.modes button.on { background: var(--accent); color: var(--accent-fg); }
+.rec-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0 0; font-size: 13px; }
+.rec-dot { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 12.5px; color: var(--muted); }
+.rec-dot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.rec-dot.on { color: var(--danger); font-weight: 600; }
+.rec-dot.on::before { background: var(--danger); }
+.keys { display: grid; grid-template-columns: repeat(4, minmax(0, 76px)); gap: 6px; margin: 12px 0 4px; }
+.key { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 8px 4px; min-height: 58px; text-align: center; user-select: none; touch-action: none; }
+.key b { font-family: var(--font-mono); font-size: 16px; }
+.key small { font-size: 10.5px; line-height: 1.2; color: var(--muted); }
+.key.on { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.key.on small { color: var(--accent-fg); }
+.key.spacer { visibility: hidden; }
+.rec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 16px; margin: 12px 0; }
+.rec-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+#recOut { height: 150px; }
+.rec-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Pybricks Fahrtvorschau</h1>
+    <p>Kopiere deinen Roboter-Code in das Feld. Die Seite zeigt in der Draufsicht, wie der Roboter fahren würde, und du kannst die Fahrt abspielen.</p>
+  </header>
+  <div class="savebar"><button type="button" id="saveNow">Jetzt speichern</button><span id="saveStatus" aria-live="polite">Arbeitsstand wird geladen …</span></div>
+
+  <main class="layout">
+    <section class="pane" aria-label="Code">
+      <div class="pane-head">
+        <h2>Code</h2>
+        <button type="button" id="example">Beispiel laden</button>
+      </div>
+      <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Pybricks-Code"></textarea>
+      <h2 class="sub">Roboter</h2>
+      <div class="speeds">
+        <label for="rbW">Breite (mm)
+          <input id="rbW" type="number" min="10" step="10" placeholder="auto">
+        </label>
+        <label for="rbL">Länge (mm)
+          <input id="rbL" type="number" min="10" step="10" placeholder="auto">
+        </label>
+      </div>
+      <p class="hint">Leer lassen: Die Größe wird aus dem Achsabstand im Code berechnet.</p>
+      <h2 class="sub">Matte und Start</h2>
+      <div class="speeds">
+        <label for="matW">Matte Breite (mm)
+          <input id="matW" type="number" min="100" step="1" value="2362">
+        </label>
+        <label for="matH">Matte Höhe (mm)
+          <input id="matH" type="number" min="100" step="1" value="1143">
+        </label>
+        <label for="stX">Start x (mm)
+          <input id="stX" type="number" step="10" value="1181">
+        </label>
+        <label for="stY">Start y (mm)
+          <input id="stY" type="number" step="10" value="300">
+        </label>
+        <label for="stH">Startrichtung (°)
+          <input id="stH" type="number" step="5" value="0">
+        </label>
+      </div>
+      <div class="matrow">
+        <input id="matFile" type="file" accept="image/*" aria-label="Mattenbild auswählen">
+        <button type="button" id="matClear">Bild entfernen</button>
+        <label class="chk" for="matShow"><input type="checkbox" id="matShow" checked> Matte anzeigen</label>
+      </div>
+      <p class="hint">Start x und y zählen von der linken unteren Ecke der Matte. 0° bedeutet: schaut nach oben. Das Bild wird auf die Mattengröße gestreckt.</p>
+      <h2 class="sub">Objekte und Hindernisse</h2>
+      <div class="matrow"><button type="button" id="addObj">Objekt hinzufügen</button>
+        <label class="chk" for="showNames"><input type="checkbox" id="showNames"> Namen in der Vorschau anzeigen</label></div>
+      <div id="objs"></div>
+      <p class="hint">Position ist die Mitte des Objekts, gezählt von der linken unteren Ecke der Matte. Drehung: 0° = Breite waagrecht, positive Werte drehen im Uhrzeigersinn (die dicke Kante zeigt die Oberseite). Bewegliche Objekte schiebt der Roboter mit, wenn er frontal (vorne oder hinten) dagegenfährt. Der Startplatz bleibt als gestrichelter Umriss sichtbar. Geschobene Objekte gehen durch andere Objekte hindurch. Ein Hindernis wird rot markiert. Berührt der Roboter es, gibt es eine Warnung. Objekte, Roboter und Start lassen sich in der Vorschau mit der Maus verschieben.</p>
+      <h2 class="sub">Hinweise</h2>
+      <p class="hint">Der Code wird wie Python ausgeführt: eigene Funktionen, Klassen, Standardwerte, <code>if</code>, <code>while</code>, <code>for</code>, <code>global</code> und <code>DriveBase</code>, <code>Motor</code>, <code>hub.imu.heading()</code>. Sensorwerte sind simuliert und bleiben konstant. Geschwindigkeit und Beschleunigung kommen aus <code>DriveBase</code> und <code>settings(...)</code> im Code. Ohne eigene Werte gelten Näherungen für die Pybricks-Standardwerte. Mit <code>then=Stop.NONE</code> wird am Ende nicht gebremst, der nächste Fahrbefehl in gleicher Richtung übernimmt die Geschwindigkeit.</p>
+      <ul class="notes" id="notes" aria-live="polite"></ul>
+    </section>
+
+    <section class="pane" aria-label="Vorschau">
+      <div class="modes" role="group" aria-label="Modus">
+        <button type="button" id="tabPlay" class="on" aria-pressed="true">Wiedergabe</button>
+        <button type="button" id="tabRec" aria-pressed="false">Aufzeichnen</button>
+      </div>
+      <div class="stage" id="stage"><canvas id="cv" role="img" aria-label="Draufsicht auf den Fahrweg des Roboters"></canvas></div>
+      <div id="recUI" hidden>
+        <div class="rec-status">
+          <span class="rec-dot" id="recDot">Aufnahme aus</span>
+          <span id="recInfo" style="font-family: var(--font-mono); font-size: 12.5px; color: var(--muted)"></span>
+        </div>
+        <h2 class="sub">Steuerung</h2>
+        <div class="keys" id="keys">
+          <button type="button" class="key" data-k="q"><b>Q</b><small>Aktion links ↻ (lmk)</small></button>
+          <button type="button" class="key" data-k="w"><b>W</b><small>Vorwärts</small></button>
+          <button type="button" class="key" data-k="e"><b>E</b><small>Aktion links ↺ (lmk)</small></button>
+          <button type="button" class="key" data-k="r"><b>R</b><small>Aufnahme an/aus</small></button>
+          <button type="button" class="key" data-k="a"><b>A</b><small>Links drehen</small></button>
+          <button type="button" class="key" data-k="s"><b>S</b><small>Rückwärts</small></button>
+          <button type="button" class="key" data-k="d"><b>D</b><small>Rechts drehen</small></button>
+          <button type="button" class="key spacer" tabindex="-1" aria-hidden="true"></button>
+          <button type="button" class="key" data-k="y"><b>Y</b><small>Aktion rechts ↻ (rmk)</small></button>
+          <button type="button" class="key" data-k="x"><b>X</b><small>Aktion rechts ↺ (rmk)</small></button>
+        </div>
+        <p class="hint">Taste gedrückt halten, um zu fahren. Du kannst auch die Felder oben gedrückt halten. R startet und beendet eine Aufnahme. Beim Beenden wird die Summe aus Vorwärts und Rückwärts als ein <code>move</code> und die Summe der Drehungen als ein <code>turn</code> gespeichert, dazu die Winkel der beiden Aktionsmotoren.</p>
+        <div class="rec-grid">
+          <label for="recV">Fahrtempo (mm/s)<input id="recV" type="number" min="10" step="10" value="200"></label>
+          <label for="recW">Drehtempo (°/s)<input id="recW" type="number" min="5" step="5" value="90"></label>
+          <label for="recA">Aktionsmotor (°/s)<input id="recA" type="number" min="10" step="10" value="200"></label>
+        </div>
+        <div class="rec-btns">
+          <button type="button" class="primary" id="recToggle">Aufnahme starten</button>
+          <button type="button" id="recReset">Roboter zurücksetzen</button>
+        </div>
+        <h2 class="sub">Erzeugter Code</h2>
+        <textarea id="recOut" readonly spellcheck="false" aria-label="Erzeugter Code" placeholder="Hier erscheinen die Befehle, sobald du eine Aufnahme beendest."></textarea>
+        <div class="rec-btns">
+          <button type="button" id="recAppend">An Code anhängen</button>
+          <button type="button" id="recReplace">Code ersetzen</button>
+          <button type="button" id="recCopy">Kopieren</button>
+          <button type="button" id="recClear">Leeren</button>
+        </div>
+        <p class="hint" id="recMsg" aria-live="polite"></p>
+      </div>
+      <div id="playUI">
+      <div class="controls">
+        <button type="button" class="primary" id="play">Abspielen</button>
+        <button type="button" id="restart">Zurück zum Start</button>
+        <label class="sr" for="speedMul" style="position:absolute;left:-9999px">Wiedergabegeschwindigkeit</label>
+        <select id="speedMul" aria-label="Wiedergabegeschwindigkeit">
+          <option value="1">1×</option>
+          <option value="2">2×</option>
+          <option value="5">5×</option>
+          <option value="10">10×</option>
+        </select>
+        <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Zeitpunkt der Fahrt">
+        <span class="time" id="time">0.0 s / 0.0 s</span>
+      </div>
+      <p class="caption">Drehungen im Uhrzeigersinn sind positiv. Fahr- und Aktionsmotoren laufen hier nacheinander. Roboter, Startpunkt und Objekte kannst du mit der Maus ziehen. Ein orangefarbener Punkt markiert, wo ein Aktionsmotor auslöst. Beim Abspielen kommen dort Funken und ein drehender Pfeil.</p>
+      <dl class="stats">
+        <div><dt>Endposition auf der Matte</dt><dd id="sPos">–</dd></div>
+        <div><dt>Endrichtung</dt><dd id="sHead">–</dd></div>
+        <div><dt>Gefahrene Strecke</dt><dd id="sLen">–</dd></div>
+        <div><dt>Dauer</dt><dd id="sDur">–</dd></div>
+        <div><dt>Kollisionen</dt><dd id="sHit">–</dd></div>
+      </dl>
+      <h2 class="steps-head">Schritte</h2>
+      <ol class="steps" id="steps"></ol>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+// <pure>
+const fmt = n => String(+Number(n).toFixed(1));
+
+// Pose: x nach rechts, y nach vorn (mm), h = Richtung in Grad, im Uhrzeigersinn ab "oben".
+// L = Weg entlang der Bahn (mm, negativ = rückwärts), dh = Richtungsänderung (Grad).
+function applyMove(p, L, dh) {
+  const r = p.h * Math.PI / 180;
+  if (Math.abs(dh) < 1e-9) return { x: p.x + L * Math.sin(r), y: p.y + L * Math.cos(r), h: p.h };
+  if (Math.abs(L) < 1e-9) return { x: p.x, y: p.y, h: p.h + dh };
+  const R = L / (dh * Math.PI / 180);
+  const cx = p.x + R * Math.cos(r), cy = p.y - R * Math.sin(r);
+  const vx = p.x - cx, vy = p.y - cy, th = dh * Math.PI / 180;
+  return { x: cx + vx * Math.cos(th) + vy * Math.sin(th), y: cy - vx * Math.sin(th) + vy * Math.cos(th), h: p.h + dh };
+}
+
+function arcPoints(p, L, dh, f) {
+  const n = Math.abs(L) > 1e-9 && Math.abs(dh) > 1 ? Math.min(64, Math.ceil(Math.abs(dh * f) / 3)) : 1;
+  const pts = [];
+  for (let i = 0; i <= n; i++) { const q = applyMove(p, L * f * i / n, dh * f * i / n); pts.push({ x: q.x, y: q.y }); }
+  return pts;
+}
+
+// Geschwindigkeitsprofil: D Strecke (>=0), v Höchstgeschwindigkeit, a Beschleunigung (null = konstant)
+// Geschwindigkeitsprofil. D Strecke (>=0), v Höchstgeschwindigkeit, a Beschleunigung (null = konstant),
+// v0 Anfangsgeschwindigkeit (aus einem Befehl mit then=Stop.NONE), none: am Ende nicht abbremsen.
+function profile(D, v, a, v0, none) {
+  v = Math.max(1e-6, Math.abs(v)); v0 = Math.abs(v0 || 0);
+  if (!(D > 1e-9)) return { T: 0, ease: () => 1, vEnd: none ? v : 0 };
+  if (!a || !(a > 0) || !isFinite(a)) return { T: D / v, ease: f => f, vEnd: none ? v : 0 };
+  let vp, v1;
+  if (none) {
+    vp = v0 > v ? v : Math.min(v, Math.sqrt(v0 * v0 + 2 * a * D)); v1 = vp;
+  } else {
+    vp = Math.min(v, Math.sqrt((2 * a * D + v0 * v0) / 2)); v1 = 0;
+    if (vp < v0) { vp = v0; v1 = Math.sqrt(Math.max(0, v0 * v0 - 2 * a * D)); }
+  }
+  const s1 = vp >= v0 ? 1 : -1, d1 = Math.abs(vp * vp - v0 * v0) / (2 * a), t1 = Math.abs(vp - v0) / a;
+  const d3 = Math.abs(vp * vp - v1 * v1) / (2 * a), t3 = Math.abs(vp - v1) / a;
+  const d2 = Math.max(0, D - d1 - d3), t2 = vp > 0 ? d2 / vp : 0, T = t1 + t2 + t3;
+  const ease = f => {
+    const u = f * T;
+    if (u < t1) return (v0 * u + s1 * 0.5 * a * u * u) / D;
+    if (u < t1 + t2) return (d1 + vp * (u - t1)) / D;
+    const tau = T - u;
+    return 1 - (v1 * tau + (vp > v1 ? 1 : -1) * 0.5 * a * tau * tau) / D;
+  };
+  return { T, ease, vEnd: v1 };
+}
+
+function poseAtMoves(moves, start, time) {
+  let idx = -1;
+  for (let k = 0; k < moves.length; k++) { if (moves[k].t0 <= time + 1e-9) idx = k; else break; }
+  if (idx < 0) return { p: { ...start }, i: -1, f: 0 };
+  const m = moves[idx];
+  const f = m.dur > 0 ? Math.min(1, Math.max(0, (time - m.t0) / m.dur)) : 1;
+  if (f >= 1) return { p: { ...m.p1 }, i: idx, f: 1 };
+  const d = m.ease ? m.ease(f) : f;
+  return { p: applyMove(m.p0, m.L * d, m.dh * d), i: idx, f: d };
+}
+
+class PyErr extends Error {
+  constructor(msg, line, halt, exit) { super(msg); this.line = line; this.halt = !!halt; this.exit = !!exit; }
+}
+
+// ---------- Tokenizer ----------
+const OPS = ['**=', '//=', '>>=', '<<=', '**', '//', '==', '!=', '<=', '>=', '+=', '-=', '*=', '/=', '%=', '&=', '|=', '^=', '->', '>>', '<<',
+  '+', '-', '*', '/', '%', '<', '>', '=', '(', ')', '[', ']', '{', '}', ',', ':', '.', ';', '@', '~', '&', '|', '^'];
+
+function tokenize(src, lineOff) {
+  const s = src.replace(/\r\n?/g, '\n');
+  const toks = []; const n = s.length;
+  let i = 0, line = 1 - (lineOff || 0), depth = 0, atStart = true; const ind = [0];
+  const push = (t, v) => toks.push({ t, v, line });
+  while (i < n) {
+    if (atStart && depth === 0) {
+      let w = 0, j = i;
+      while (j < n && (s[j] === ' ' || s[j] === '\t')) { w += s[j] === '\t' ? 4 : 1; j++; }
+      if (j >= n) { i = j; break; }
+      const c = s[j];
+      if (c === '\n') { i = j + 1; line++; continue; }
+      if (c === '#') { while (j < n && s[j] !== '\n') j++; i = j; continue; }
+      if (w > ind[ind.length - 1]) { ind.push(w); push('INDENT'); }
+      else while (w < ind[ind.length - 1]) { ind.pop(); push('DEDENT'); }
+      i = j; atStart = false; continue;
+    }
+    const c = s[i];
+    if (c === '\n') { if (depth === 0) { push('NEWLINE'); atStart = true; } line++; i++; continue; }
+    if (c === ' ' || c === '\t') { i++; continue; }
+    if (c === '#') { while (i < n && s[i] !== '\n') i++; continue; }
+    if (c === '\\' && s[i + 1] === '\n') { i += 2; line++; continue; }
+    const sm = /^([rRbBuUfF]{0,2})('''|"""|'|")/.exec(s.slice(i, i + 5));
+    if (sm) {
+      const raw = /r/i.test(sm[1]), q = sm[2], startLine = line;
+      let j = i + sm[0].length, out = '';
+      for (;;) {
+        if (j >= n) throw new PyErr('Text nicht beendet', startLine, true);
+        if (s.startsWith(q, j)) { j += q.length; break; }
+        const ch = s[j];
+        if (ch === '\\' && j + 1 < n) {
+          const nx = s[j + 1];
+          if (raw) out += ch + nx;
+          else if (nx === 'n') out += '\n'; else if (nx === 't') out += '\t'; else if (nx === '\n') { line++; } else out += nx;
+          j += 2; continue;
+        }
+        if (ch === '\n') { if (q.length === 1) throw new PyErr('Text nicht beendet', startLine, true); line++; }
+        out += ch; j++;
+      }
+      toks.push({ t: 'STR', v: out, line: startLine }); i = j; continue;
+    }
+    const nm = /^(0[xX][0-9a-fA-F]+|\d[\d_]*\.?\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?)/.exec(s.slice(i, i + 40));
+    if (nm) { push('NUM', nm[1].startsWith('0x') || nm[1].startsWith('0X') ? parseInt(nm[1], 16) : parseFloat(nm[1].replace(/_/g, ''))); i += nm[1].length; continue; }
+    const idm = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(s.slice(i, i + 80));
+    if (idm) { push('NAME', idm[0]); i += idm[0].length; continue; }
+    const op = OPS.find(o => s.startsWith(o, i));
+    if (op) {
+      if ('([{'.includes(op)) depth++; else if (')]}'.includes(op)) depth = Math.max(0, depth - 1);
+      push('OP', op); i += op.length; continue;
+    }
+    throw new PyErr('Zeichen nicht lesbar: ' + c, line, true);
+  }
+  if (toks.length && toks[toks.length - 1].t !== 'NEWLINE') push('NEWLINE');
+  while (ind.length > 1) { ind.pop(); push('DEDENT'); }
+  push('EOF');
+  return toks;
+}
+
+// ---------- Parser ----------
+const KEYWORDS = new Set(['def', 'class', 'if', 'elif', 'else', 'while', 'for', 'in', 'is', 'not', 'and', 'or', 'return', 'pass', 'break', 'continue',
+  'global', 'nonlocal', 'import', 'from', 'as', 'raise', 'try', 'except', 'finally', 'with', 'lambda', 'del', 'assert', 'yield', 'async', 'await']);
+const AUG = ['+=', '-=', '*=', '/=', '//=', '%=', '**=', '&=', '|=', '^=', '>>=', '<<='];
+
+function parsePy(src, lineOff) {
+  const toks = tokenize(src, lineOff); let p = 0;
+  const peek = () => toks[p], next = () => toks[p++];
+  const isOp = v => toks[p].t === 'OP' && toks[p].v === v;
+  const isKw = v => toks[p].t === 'NAME' && toks[p].v === v;
+  const err = m => { throw new PyErr('Syntaxfehler: ' + m, toks[Math.min(p, toks.length - 1)].line, true); };
+  const expectOp = v => { if (!isOp(v)) err("'" + v + "' erwartet"); return next(); };
+  const expectKw = v => { if (!isKw(v)) err("'" + v + "' erwartet"); return next(); };
+  const nameTok = () => { const t = next(); if (t.t !== 'NAME' || KEYWORDS.has(t.v)) { p--; err('Name erwartet'); } return t.v; };
+  const endOfList = () => { const t = toks[p]; return t.t === 'NEWLINE' || t.t === 'EOF' || t.t === 'DEDENT' || (t.t === 'OP' && [')', ']', '}', '=', ':', ';'].includes(t.v)); };
+
+  function program() { const body = []; while (toks[p].t !== 'EOF') { if (toks[p].t === 'NEWLINE') { next(); continue; } body.push(...statement()); } return body; }
+
+  function block() {
+    if (toks[p].t === 'NEWLINE') {
+      next(); if (toks[p].t !== 'INDENT') err('eingerückter Block erwartet'); next();
+      const body = [];
+      while (toks[p].t !== 'DEDENT' && toks[p].t !== 'EOF') { if (toks[p].t === 'NEWLINE') { next(); continue; } body.push(...statement()); }
+      if (toks[p].t === 'DEDENT') next();
+      return body;
+    }
+    return simpleLine();
+  }
+
+  function statement() {
+    const t = toks[p];
+    if (t.t === 'NAME') {
+      switch (t.v) {
+        case 'def': return [funcdef()];
+        case 'class': return [classdef()];
+        case 'if': return [ifstmt()];
+        case 'while': { const line = next().line; const c = test(); expectOp(':'); const body = block(); let orelse = []; if (isKw('else')) { next(); expectOp(':'); orelse = block(); } return [{ k: 'while', c, body, orelse, line }]; }
+        case 'for': { const line = next().line; const target = targetList(); expectKw('in'); const iter = testlist(); expectOp(':'); const body = block(); let orelse = []; if (isKw('else')) { next(); expectOp(':'); orelse = block(); } return [{ k: 'for', target, iter, body, orelse, line }]; }
+        case 'try': return [trystmt()];
+        case 'with': { const line = next().line; const items = []; for (;;) { const e = test(); let tg = null; if (isKw('as')) { next(); tg = targetList(); } items.push([e, tg]); if (isOp(',')) { next(); continue; } break; } expectOp(':'); return [{ k: 'with', items, body: block(), line }]; }
+        case 'async': err('async/await wird nicht unterstützt');
+      }
+    }
+    return simpleLine();
+  }
+
+  function simpleLine() {
+    const out = [];
+    for (;;) {
+      out.push(simple());
+      if (isOp(';')) { next(); if (toks[p].t === 'NEWLINE') break; continue; }
+      break;
+    }
+    if (toks[p].t === 'NEWLINE') next(); else if (toks[p].t !== 'EOF' && toks[p].t !== 'DEDENT') err('Zeilenende erwartet');
+    return out;
+  }
+
+  function simple() {
+    const t = toks[p], line = t.line;
+    if (t.t === 'NAME') {
+      switch (t.v) {
+        case 'pass': next(); return { k: 'pass', line };
+        case 'break': next(); return { k: 'break', line };
+        case 'continue': next(); return { k: 'continue', line };
+        case 'return': { next(); let e = null; if (!endOfList()) e = testlist(); return { k: 'return', e, line }; }
+        case 'global': case 'nonlocal': { next(); const names = [nameTok()]; while (isOp(',')) { next(); names.push(nameTok()); } return { k: 'global', names, line }; }
+        case 'import': {
+          next(); const names = [];
+          for (;;) { let first = nameTok(), full = first; while (isOp('.')) { next(); full += '.' + nameTok(); } let alias = first; if (isKw('as')) { next(); alias = nameTok(); } names.push([full, alias]); if (isOp(',')) { next(); continue; } break; }
+          return { k: 'import', names, line };
+        }
+        case 'from': {
+          next(); let mod = nameTok(); while (isOp('.')) { next(); mod += '.' + nameTok(); }
+          expectKw('import'); const names = []; const par = isOp('('); if (par) next();
+          if (isOp('*')) { next(); names.push(['*', '*']); }
+          else for (;;) { const nm = nameTok(); let alias = nm; if (isKw('as')) { next(); alias = nameTok(); } names.push([nm, alias]); if (isOp(',')) { next(); if (par && isOp(')')) break; continue; } break; }
+          if (par) expectOp(')');
+          return { k: 'from', mod, names, line };
+        }
+        case 'raise': { next(); let e = null; if (!endOfList()) { e = test(); if (isKw('from')) { next(); test(); } } return { k: 'raise', e, line }; }
+        case 'assert': { next(); test(); if (isOp(',')) { next(); test(); } return { k: 'pass', line }; }
+        case 'del': { next(); testlist(); return { k: 'pass', line }; }
+        case 'yield': case 'await': err('yield/await wird nicht unterstützt');
+      }
+    }
+    const e = testlist();
+    if (isOp('=')) {
+      const targets = [e]; let value = null;
+      while (isOp('=')) { next(); value = testlist(); if (isOp('=')) targets.push(value); }
+      return { k: 'assign', targets, value, line };
+    }
+    if (toks[p].t === 'OP' && AUG.includes(toks[p].v)) { const op = next().v.slice(0, -1); return { k: 'aug', op, target: e, value: testlist(), line }; }
+    if (isOp(':') && e.k === 'name') { next(); test(); if (isOp('=')) { next(); return { k: 'assign', targets: [e], value: testlist(), line }; } return { k: 'pass', line }; }
+    return { k: 'expr', e, line };
+  }
+
+  function params(close) {
+    const ps = [];
+    while (!isOp(close)) {
+      if (isOp('*')) { next(); if (isOp(',')) { next(); continue; } ps.push({ n: nameTok(), star: 1, d: null }); }
+      else if (isOp('**')) { next(); ps.push({ n: nameTok(), star: 2, d: null }); }
+      else if (isOp('/')) { next(); }
+      else {
+        const n = nameTok(); if (close === ')' && isOp(':')) { next(); test(); }
+        let d = null; if (isOp('=')) { next(); d = test(); }
+        ps.push({ n, star: 0, d });
+      }
+      if (isOp(',')) next(); else break;
+    }
+    return ps;
+  }
+
+  function funcdef() {
+    const line = next().line; const name = nameTok(); expectOp('(');
+    const ps = params(')'); expectOp(')');
+    if (isOp('->')) { next(); test(); }
+    expectOp(':'); return { k: 'def', name, params: ps, body: block(), line };
+  }
+  function classdef() {
+    const line = next().line; const name = nameTok(); const bases = [];
+    if (isOp('(')) { next(); while (!isOp(')')) { bases.push(test()); if (isOp(',')) next(); else break; } expectOp(')'); }
+    expectOp(':'); return { k: 'class', name, bases, body: block(), line };
+  }
+  function ifstmt() {
+    const line = next().line; const branches = []; let orelse = [];
+    let c = test(); expectOp(':'); branches.push([c, block()]);
+    for (;;) {
+      if (isKw('elif')) { next(); c = test(); expectOp(':'); branches.push([c, block()]); continue; }
+      if (isKw('else')) { next(); expectOp(':'); orelse = block(); }
+      break;
+    }
+    return { k: 'if', branches, orelse, line };
+  }
+  function trystmt() {
+    const line = next().line; expectOp(':'); const body = block(); const handlers = []; let orelse = [], fin = [];
+    while (isKw('except')) {
+      next(); let types = null, name = null;
+      if (!isOp(':')) { types = test(); if (isKw('as')) { next(); name = nameTok(); } }
+      expectOp(':'); handlers.push({ types, name, body: block() });
+    }
+    if (isKw('else')) { next(); expectOp(':'); orelse = block(); }
+    if (isKw('finally')) { next(); expectOp(':'); fin = block(); }
+    return { k: 'try', body, handlers, orelse, fin, line };
+  }
+
+  function targetList() {
+    const first = arith(); if (!isOp(',')) return first;
+    const items = [first];
+    while (isOp(',')) { next(); if (isKw('in') || isOp('=')) break; items.push(arith()); }
+    return { k: 'tuple', items };
+  }
+  function testlist() {
+    const first = test(); if (!isOp(',')) return first;
+    const items = [first];
+    while (isOp(',')) { next(); if (endOfList()) break; items.push(test()); }
+    return { k: 'tuple', items };
+  }
+  function lambdaExpr() {
+    const line = next().line; const ps = params(':'); expectOp(':'); const body = test();
+    return { k: 'lambda', params: ps, body, line };
+  }
+  function test() {
+    if (isKw('lambda')) return lambdaExpr();
+    const e = orTest();
+    if (isKw('if')) { next(); const c = orTest(); expectKw('else'); const f = test(); return { k: 'cond', c, t: e, f }; }
+    return e;
+  }
+  function orTest() { let e = andTest(); while (isKw('or')) { next(); e = { k: 'or', a: e, b: andTest() }; } return e; }
+  function andTest() { let e = notTest(); while (isKw('and')) { next(); e = { k: 'and', a: e, b: notTest() }; } return e; }
+  function notTest() { if (isKw('not')) { next(); return { k: 'not', e: notTest() }; } return comparison(); }
+  function comparison() {
+    const first = bitor(); const rest = [];
+    for (;;) {
+      const t = toks[p]; let op = null;
+      if (t.t === 'OP' && ['==', '!=', '<', '>', '<=', '>='].includes(t.v)) { op = t.v; next(); }
+      else if (isKw('in')) { op = 'in'; next(); }
+      else if (isKw('not') && toks[p + 1].t === 'NAME' && toks[p + 1].v === 'in') { op = 'not in'; p += 2; }
+      else if (isKw('is')) { next(); if (isKw('not')) { next(); op = 'is not'; } else op = 'is'; }
+      else break;
+      rest.push([op, bitor()]);
+    }
+    return rest.length ? { k: 'cmp', first, rest, line: toks[p].line } : first;
+  }
+  function bitor() { let e = bitxor(); while (isOp('|')) { next(); e = { k: 'bin', op: '|', a: e, b: bitxor() }; } return e; }
+  function bitxor() { let e = bitand(); while (isOp('^')) { next(); e = { k: 'bin', op: '^', a: e, b: bitand() }; } return e; }
+  function bitand() { let e = shift(); while (isOp('&')) { next(); e = { k: 'bin', op: '&', a: e, b: shift() }; } return e; }
+  function shift() { let e = arith(); while (isOp('<<') || isOp('>>')) { const op = next().v; e = { k: 'bin', op, a: e, b: arith() }; } return e; }
+  function arith() { let e = term(); while (isOp('+') || isOp('-')) { const op = next().v; e = { k: 'bin', op, a: e, b: term() }; } return e; }
+  function term() { let e = factor(); while (isOp('*') || isOp('/') || isOp('//') || isOp('%') || isOp('@')) { const op = next().v; e = { k: 'bin', op, a: e, b: factor() }; } return e; }
+  function factor() {
+    if (isOp('-') || isOp('+') || isOp('~')) { const op = next().v; return { k: 'unary', op, e: factor() }; }
+    return power();
+  }
+  function power() { const b = primary(); if (isOp('**')) { next(); return { k: 'bin', op: '**', a: b, b: factor() }; } return b; }
+  function callArgs() {
+    const args = [], kw = [];
+    while (!isOp(')')) {
+      if (isOp('*')) { next(); args.push({ k: 'star', e: test() }); }
+      else if (isOp('**')) { next(); kw.push([null, test()]); }
+      else if (toks[p].t === 'NAME' && toks[p + 1].t === 'OP' && toks[p + 1].v === '=' ) { const n = next().v; next(); kw.push([n, test()]); }
+      else { const e = test(); if (isKw('for')) args.push(comp(e, 'gen')); else args.push(e); }
+      if (isOp(',')) next(); else break;
+    }
+    expectOp(')'); return { args, kw };
+  }
+  function primary() {
+    let e = atom();
+    for (;;) {
+      const line = toks[p].line;
+      if (isOp('(')) { next(); const a = callArgs(); e = { k: 'call', f: e, args: a.args, kw: a.kw, line }; }
+      else if (isOp('[')) {
+        next(); let lo = null, hi = null, st = null, isSlice = false;
+        if (!isOp(':')) lo = test();
+        if (isOp(':')) { isSlice = true; next(); if (!isOp(']') && !isOp(':')) hi = test(); if (isOp(':')) { next(); if (!isOp(']')) st = test(); } }
+        expectOp(']');
+        e = isSlice ? { k: 'slice', o: e, lo, hi, st, line } : { k: 'index', o: e, i: lo, line };
+      }
+      else if (isOp('.')) { next(); e = { k: 'attr', o: e, n: nameTok(), line }; }
+      else break;
+    }
+    return e;
+  }
+  function comp(elt, kind) {
+    const clauses = [];
+    while (isKw('for')) {
+      next(); const target = targetList(); expectKw('in'); const iter = orTest(); const conds = [];
+      while (isKw('if')) { next(); conds.push(orTest()); }
+      clauses.push({ target, iter, conds });
+    }
+    return { k: 'comp', elt, clauses, kind };
+  }
+  function atom() {
+    const t = next(), line = t.line;
+    if (t.t === 'NUM') return { k: 'const', v: t.v };
+    if (t.t === 'STR') { let v = t.v; while (toks[p].t === 'STR') v += next().v; return { k: 'const', v }; }
+    if (t.t === 'NAME') {
+      if (t.v === 'True') return { k: 'const', v: true };
+      if (t.v === 'False') return { k: 'const', v: false };
+      if (t.v === 'None') return { k: 'const', v: null };
+      if (t.v === 'lambda') { p--; return lambdaExpr(); }
+      if (KEYWORDS.has(t.v)) { p--; err("unerwartetes '" + t.v + "'"); }
+      return { k: 'name', n: t.v, line };
+    }
+    if (t.t === 'OP') {
+      if (t.v === '(') {
+        if (isOp(')')) { next(); return { k: 'tuple', items: [] }; }
+        const first = test();
+        if (isKw('for')) { const c = comp(first, 'gen'); expectOp(')'); return c; }
+        if (isOp(',')) { const items = [first]; while (isOp(',')) { next(); if (isOp(')')) break; items.push(test()); } expectOp(')'); return { k: 'tuple', items }; }
+        expectOp(')'); return first;
+      }
+      if (t.v === '[') {
+        if (isOp(']')) { next(); return { k: 'list', items: [] }; }
+        const first = test();
+        if (isKw('for')) { const c = comp(first, 'list'); expectOp(']'); return c; }
+        const items = [first]; while (isOp(',')) { next(); if (isOp(']')) break; items.push(test()); }
+        expectOp(']'); return { k: 'list', items };
+      }
+      if (t.v === '{') {
+        if (isOp('}')) { next(); return { k: 'dict', pairs: [] }; }
+        const first = test();
+        if (isOp(':')) {
+          next(); const pairs = [[first, test()]];
+          while (isOp(',')) { next(); if (isOp('}')) break; const k = test(); expectOp(':'); pairs.push([k, test()]); }
+          expectOp('}'); return { k: 'dict', pairs };
+        }
+        const items = [first]; while (isOp(',')) { next(); if (isOp('}')) break; items.push(test()); }
+        expectOp('}'); return { k: 'list', items };
+      }
+    }
+    p--; err('unerwartetes Zeichen');
+  }
+  return program();
+}
+
+// ---------- Laufzeit ----------
+class NObj { get() { return undefined; } }
+const DUMMY = { kind: 'dummy' };
+class Scope { constructor(parent) { this.v = new Map(); this.parent = parent; this.globals = null; } }
+
+const PRELUDE = "from pybricks.hubs import PrimeHub\nfrom pybricks.pupdevices import Motor, ColorSensor, UltrasonicSensor, ForceSensor\nfrom pybricks.parameters import Button, Color, Direction, Port, Side, Stop\nfrom pybricks.robotics import DriveBase\nfrom pybricks.tools import wait, StopWatch\n\n\nhub = PrimeHub()\n\n\nlmg = Motor(Port.A, positive_direction=Direction.COUNTERCLOCKWISE)\nrmg = Motor(Port.B)\nlmk = Motor(Port.C)\nrmk = Motor(Port.D)\n#cl = ColorSensor(Port.F)\n\nWHEEL_DIAMETER = 62.4\nAXLE_TRACK = 135\ncu = ColorSensor(Port.E)\ndb = DriveBase(lmg, rmg, WHEEL_DIAMETER, AXLE_TRACK)\ndb.use_gyro(True)\n\n\nheading = hub.imu.heading\nglobal_dir = 0\n\n\ndef move_time(time, speed):\n    lmg.run_time(speed, time, wait=False)\n    rmg.run_time(speed, time)\n    lmg.brake()\n    rmg.brake()\n\ndef turn_time(time, speed):\n    \"\"\"\n    time: time to turn\n    speed: speed to turn (positive->right, negative->left)\n    \"\"\"\n    lmg.run_time(speed, time, wait=False)\n    rmg.run_time(-speed, time)\n    lmg.brake()\n    rmg.brake()    \n\n\ndef move(distance, speed=700, acceleration=900, then=Stop.HOLD, wait=True):\n    db.settings(speed, acceleration)\n    db.straight(distance, wait=wait, then=then)\n\n\ndef turn(angle, speed=250, acceleration=700, then=Stop.HOLD, wait=True):\n    global global_dir\n    db.settings(turn_rate=speed, turn_acceleration=acceleration)\n    global_dir += angle\n    db.turn(angle, wait=wait, then=then)\n\n\ndef turn_target(target, speed=250, acceleration=700, then=Stop.HOLD, wait=True):\n    global global_dir\n    current_dir = heading()\n    turn_angle = ((target - current_dir + 180) % 360) -180\n    db.settings(turn_rate=speed, turn_acceleration=acceleration)\n    global_dir = target\n    db.turn(turn_angle, then=then)\n\n\ndef turn_smart(angle, speed=250, acceleration=700, then=Stop.HOLD, wait=True):\n    global global_dir\n    global_dir += angle\n    turn_target(global_dir, speed, acceleration, then, wait)\n\ndef curve(radius, angle, speed=250, acceleration=700, then=Stop.HOLD, wait=True):\n    \"\"\"\n    With a positive radius, the robot drives along a circle to its right. With a negative radius, the robot drives along a circle to its left.\n    You can specify how far to travel along that circle as an angle (degrees).\n    A positive value means driving forward along the circle. Negative means driving in reverse.\n    \"\"\"\n    global global_dir\n    db.settings(speed, acceleration)\n    db.arc(radius, angle, then=then, wait=wait)\n    #global_dir += angle\n\n\ndef noe():\n    raise SystemExit(\"Beendet\")\n\n\n\n\nclass Aufsatz():\n    def __init__(self, gears_left = [1, 1, 1], gears_right = [1, 1, 1], left_motor=lmk, right_motor = rmk):\n            self.factor_left = 1\n            self.factor_right = 1\n\n\n            for i in range(len(gears_left)-1):\n                e1 = gears_left[i]\n                e2 = gears_left[i+1]\n                if e2 < 0:\n                    pass\n                elif e1 < 0:\n                    self.factor_left *= -e2 / -e1\n                else:\n                    self.factor_left *= -e2 / e1\n\n\n            for i in range(len(gears_right)-1):\n                e1 = gears_right[i]\n                e2 = gears_right[i+1]\n                if e2 < 0:\n                    pass\n                elif e1 < 0:\n                    self.factor_right *= -e2 / -e1\n                else:\n                    self.factor_right *= -e2 / e1\n\n\n            self.right = right_motor\n            self.left = left_motor\n\n\n\n\n    def angle_left(self, angle, speed=200):\n        self.left.run_angle(speed*self.factor_left, angle*self.factor_left)\n    \n    def target_left(self, target, speed=200):\n        self.left.run_target(speed*self.factor_left, target*self.factor_left)\n\n\n    def angle_right(self, angle, speed=200):\n        self.right.run_angle(speed*self.factor_right, angle*self.factor_right)\n    \n    def target_right(self, target, speed=200):\n        self.right.run_target(speed*self.factor_right, target*self.factor_right)\n";
+const PRELUDE_LINES = 134;
+
+function runProgram(src, defaults) {
+  const warnings = [];
+  const warn = (line, msg) => { if (warnings.length < 14 && !warnings.some(w => w.msg === msg && w.line === line)) warnings.push({ line, msg }); };
+  const st0 = defaults.start || { x: 0, y: 0, h: 0 };
+  const cfg = { straight: 200, turn: 90, sacc: null, tacc: null, track: null, wheel: null };
+  const events = [], moves = [], actions = [];
+  let ast;
+  const needPre = !/def\s+move/.test(src) && !/DriveBase\s*\(/.test(src);
+  try { ast = needPre ? parsePy(PRELUDE + src, PRELUDE_LINES) : parsePy(src, 0); if (needPre) warn(0, 'Es fehlen die Fahrmodule (Motoren, DriveBase, move, turn, curve, Aufsatz). Eure Module wurden automatisch ergänzt.'); } catch (e) {
+    if (e instanceof PyErr) { warn(e.line, e.message); return finish(); }
+    throw e;
+  }
+
+  let carry = null, now = 0, driveFree = 0, drv = null, odoD = 0, odoA = 0, cur = { ...st0 }, imuOff = 0;
+  let curLine = 0, topLine = 0, depth = 0, ops = 0, seq = 0;
+  const OPLIMIT = 600000, EVCAP = 4000, TLIMIT = 3600;
+  const pendW = [];
+
+  const halt = (m, line) => new PyErr(m, line === undefined ? curLine : line, true);
+  const exc = (m) => new PyErr(m, curLine, false);
+  const trackMm = () => cfg.track || 114;
+  const wheelMm = () => cfg.wheel || 56;
+  const checkCap = () => { if (events.length > EVCAP) throw halt('Mehr als ' + EVCAP + ' Schritte, der Rest fehlt.'); if (now > TLIMIT) throw halt('Simulation nach über einer Stunde Fahrzeit abgebrochen (Endlosschleife?).'); };
+
+  // ----- Fahr-Ereignisse -----
+  function closeDrive() {
+    if (!drv) return;
+    const dur = Math.max(0, now - drv.t0);
+    if (dur > 1e-9) {
+      const L = drv.v * dur, dh = drv.w * dur;
+      addMove(`Fahren ${fmt(drv.v)} mm/s, ${fmt(drv.w)} °/s`, L, dh, { T: dur, ease: f => f }, drv.t0);
+    }
+    drv = null;
+  }
+  function addMove(label, L, dh, prof, t0) {
+    const m = { kind: 'move', label, L, dh, dur: prof.T, ease: prof.ease, t0, line: topLine, seq: seq++, p0: { ...cur } };
+    cur = applyMove(cur, L, dh); m.p1 = { ...cur }; m.pts = arcPoints(m.p0, L, dh, 1);
+    moves.push(m); events.push(m); driveFree = t0 + m.dur; odoD += L; odoA += dh; checkCap();
+    return m;
+  }
+  function pushMove(label, L, dh, prof, blocking) {
+    flushWheels(); closeDrive();
+    const t0 = Math.max(now, driveFree);
+    const m = addMove(label, L, dh, prof, t0);
+    if (blocking) now = t0 + m.dur;
+    return m;
+  }
+  function emitWheels(a, b, advance) {
+    closeDrive(); carry = null;
+    const ops2 = b ? [a, b] : [a];
+    const base = Math.max(a.t, b ? b.t : 0, driveFree);
+    const tEnd = Math.max(...ops2.map(o => o.dur)), tMin = b ? Math.min(a.dur, b.dur) : a.dur;
+    const segs = b ? [[0, tMin], [tMin, tEnd]] : [[0, a.dur]];
+    for (const [s0, s1] of segs) {
+      if (s1 - s0 <= 1e-9) continue;
+      let dl = 0, dr = 0;
+      for (const o of ops2) {
+        const fr = o.dur > 0 ? (Math.min(s1, o.dur) - Math.min(s0, o.dur)) / o.dur : 0;
+        if (o.side === 'L') dl += o.d * fr; else dr += o.d * fr;
+      }
+      const L = (dl + dr) / 2, dh = (dl - dr) / trackMm() * 180 / Math.PI;
+      const label = Math.abs(dh) < 1e-6 ? `Räder gerade ${fmt(L)} mm` : Math.abs(L) < 1e-6 ? `Räder drehen ${fmt(dh)}°` : `Räder ${fmt(L)} mm, ${fmt(dh)}°`;
+      addMove(label, L, dh, { T: s1 - s0, ease: f => f }, base + s0);
+    }
+    if (advance) now = Math.max(now, base + tEnd);
+  }
+  function flushWheels() { while (pendW.length) emitWheels(pendW.shift(), null, false); }
+  function wheelOp(m, deg, dur, blocking) {
+    const d = deg * Math.PI * wheelMm() / 360;
+    const op = { side: m.wheel, d, dur, t: now };
+    if (!blocking) { pendW.push(op); return; }
+    const i = pendW.findIndex(o => o.side !== op.side);
+    const other = i >= 0 ? pendW.splice(i, 1)[0] : null;
+    flushWheels();
+    emitWheels(op, other, true);
+  }
+  function pushAction(m, deg, dur, blocking, detail) {
+    flushWheels();
+    const t0 = Math.max(now, m.freeAt); m.freeAt = t0 + dur;
+    const name = m.name || ('Motor ' + String(m.port).replace('Port.', ''));
+    const dir = (deg >= 0 ? 1 : -1) * m.sign;
+    const ev = { kind: 'action', obj: name, dir, tag: `${name} ${dir >= 0 ? '↻' : '↺'} ${detail}`, label: `${name}: ${detail}`, t0, dur, line: topLine, seq: seq++ };
+    events.push(ev); actions.push(ev); checkCap();
+    if (blocking) now = t0 + dur;
+  }
+  function doWait(ms) {
+    flushWheels();
+    if (ms >= 100) { events.push({ kind: 'wait', label: `Warten ${fmt(ms)} ms`, t0: now, dur: ms / 1000, line: topLine, seq: seq++ }); }
+    now += Math.max(0, ms) / 1000; checkCap();
+  }
+
+  // ----- Hilfen für Natives -----
+  const truthy = v => !(v === null || v === false || v === 0 || v === '' || v === undefined || v === DUMMY || (Array.isArray(v) && v.length === 0) || (v instanceof Map && v.size === 0));
+  const toNum = v => {
+    if (typeof v === 'number') return v;
+    if (typeof v === 'boolean') return v ? 1 : 0;
+    if (v === DUMMY) return 0;
+    if (typeof v === 'string' && v.trim() !== '' && !isNaN(+v)) return +v;
+    throw exc('Zahl erwartet');
+  };
+  const A = (a, k, i, name, def) => a.length > i ? a[i] : (name in k ? k[name] : def);
+  const mod = (a, b) => { if (b === 0) throw exc('ZeroDivisionError'); return ((a % b) + b) % b; };
+  const heading = () => cur.h - st0.h - imuOff;
+
+  // Profil mit Übergabe der Geschwindigkeit: bei then=Stop.NONE wird am Ende nicht gebremst,
+  // der nächste Befehl in gleicher Richtung startet mit dieser Geschwindigkeit.
+  function carryProf(kind, amount, vm, acc, then) {
+    const sign = Math.sign(amount) || 1, none = then === 'Stop.NONE';
+    const v0 = carry && carry.kind === kind && carry.sign === sign ? carry.v : 0;
+    const pr = profile(Math.abs(amount), vm, acc, v0, none);
+    return { pr, next: none && Math.abs(amount) > 1e-9 ? { kind, sign, v: pr.vEnd } : null };
+  }
+  class Motor extends NObj {
+    constructor(port, dir) { super(); this.port = port; this.sign = /COUNTER/i.test(String(dir)) ? -1 : 1; this.name = null; this.wheel = null; this.angle = 0; this.freeAt = 0; }
+    get(n) {
+      const m = this;
+      switch (n) {
+        case 'run_time': return (a, k) => {
+          const sp = toNum(A(a, k, 0, 'speed')), ms = toNum(A(a, k, 1, 'time')), bl = truthy(A(a, k, 3, 'wait', true));
+          const deg = sp * ms / 1000; m.angle += deg;
+          if (m.wheel) wheelOp(m, deg, ms / 1000, bl); else pushAction(m, deg, ms / 1000, bl, `${fmt(sp)} °/s für ${fmt(ms)} ms`);
+          return null;
+        };
+        case 'run_angle': return (a, k) => {
+          const sp = toNum(A(a, k, 0, 'speed')), ang = toNum(A(a, k, 1, 'rotation_angle')), bl = truthy(A(a, k, 3, 'wait', true));
+          const deg = ang * Math.sign(sp), dur = sp ? Math.abs(ang / sp) : 0; m.angle += deg;
+          if (m.wheel) wheelOp(m, deg, dur, bl); else if (Math.abs(deg) > 1e-9) pushAction(m, deg, dur, bl, `${fmt(deg)}° bei ${fmt(Math.abs(sp))} °/s`);
+          return null;
+        };
+        case 'run_target': return (a, k) => {
+          const sp = toNum(A(a, k, 0, 'speed')), tg = toNum(A(a, k, 1, 'target_angle')), bl = truthy(A(a, k, 3, 'wait', true));
+          const deg = tg - m.angle, dur = sp ? Math.abs(deg / sp) : 0; m.angle = tg;
+          if (m.wheel) wheelOp(m, deg, dur, bl); else if (Math.abs(deg) > 1e-9) pushAction(m, deg, dur, bl, `auf ${fmt(tg)}° bei ${fmt(Math.abs(sp))} °/s`);
+          return null;
+        };
+        case 'run': case 'run_until_stalled': case 'track_target': case 'dc': return () => { warn(curLine, `${m.name || 'Motor'}.${n}() wird nicht simuliert`); return n === 'run_until_stalled' ? 0 : null; };
+        case 'angle': return () => m.angle;
+        case 'reset_angle': return (a, k) => { m.angle = a.length ? toNum(a[0]) : 0; return null; };
+        case 'speed': case 'load': return () => 0;
+        case 'stalled': return () => false;
+        case 'done': return () => now >= m.freeAt - 1e-9;
+        default: return () => null;
+      }
+    }
+  }
+  class DriveBase extends NObj {
+    get(n) {
+      switch (n) {
+        case 'straight': return (a, k) => {
+          const D = toNum(A(a, k, 0, 'distance')), then = String(A(a, k, 1, 'then', 'Stop.HOLD')), bl = truthy(A(a, k, 2, 'wait', true));
+          const r = carryProf('straight', D, cfg.straight, cfg.sacc, then);
+          pushMove(`Gerade ${fmt(D)} mm`, D, 0, r.pr, bl); carry = r.next; return null;
+        };
+        case 'turn': return (a, k) => {
+          const g = toNum(A(a, k, 0, 'angle')), then = String(A(a, k, 1, 'then', 'Stop.HOLD')), bl = truthy(A(a, k, 2, 'wait', true));
+          const r = carryProf('turn', g, cfg.turn, cfg.tacc, then);
+          pushMove(`Drehen ${fmt(g)}°`, 0, g, r.pr, bl); carry = r.next; return null;
+        };
+        case 'arc': case 'curve': return (a, k) => {
+          const r = toNum(A(a, k, 0, 'radius')); const ang = A(a, k, 1, 'angle', null), dist = A(a, k, 2, 'distance', null);
+          const then = String(A(a, k, 3, 'then', 'Stop.HOLD')), bl = truthy(A(a, k, 4, 'wait', true));
+          if (!r) throw exc('Radius darf nicht 0 sein');
+          let L, dh;
+          if (ang !== null && ang !== undefined) { const g = toNum(ang); L = Math.abs(r) * g * Math.PI / 180; dh = Math.sign(r) * g; }
+          else if (dist !== null && dist !== undefined) { L = toNum(dist); dh = Math.sign(r) * L / Math.abs(r) * 180 / Math.PI; }
+          else throw exc('arc() braucht angle oder distance');
+          const cs = carryProf('straight', L, cfg.straight, cfg.sacc, then), pt = profile(Math.abs(dh), cfg.turn, cfg.tacc);
+          const useS = cs.pr.T >= pt.T;
+          pushMove(`Kurve r=${fmt(r)} mm, ${fmt(dh * Math.sign(r))}°`, L, dh, useS ? cs.pr : pt, bl);
+          carry = useS ? cs.next : null; return null;
+        };
+        case 'settings': return (a, k) => {
+          const ss = A(a, k, 0, 'straight_speed', null), sa = A(a, k, 1, 'straight_acceleration', null), tr = A(a, k, 2, 'turn_rate', null), ta = A(a, k, 3, 'turn_acceleration', null);
+          if (ss !== null && ss !== undefined) cfg.straight = toNum(ss);
+          if (sa !== null && sa !== undefined) cfg.sacc = toNum(sa);
+          if (tr !== null && tr !== undefined) cfg.turn = toNum(tr);
+          if (ta !== null && ta !== undefined) cfg.tacc = toNum(ta);
+          return null;
+        };
+        case 'drive': return (a, k) => {
+          flushWheels(); closeDrive(); carry = null;
+          drv = { t0: Math.max(now, driveFree), v: toNum(A(a, k, 0, 'speed')), w: toNum(A(a, k, 1, 'turn_rate')) };
+          return null;
+        };
+        case 'stop': case 'brake': return () => { flushWheels(); closeDrive(); carry = null; return null; };
+        case 'distance': return () => odoD;
+        case 'angle': return () => odoA;
+        case 'state': return () => [odoD, 0, odoA, 0];
+        case 'reset': return () => { odoD = 0; odoA = 0; return null; };
+        case 'done': return () => now >= driveFree - 1e-9 && !drv;
+        case 'stalled': return () => false;
+        default: return () => null;
+      }
+    }
+  }
+  class IMU extends NObj {
+    get(n) {
+      switch (n) {
+        case 'heading': return () => heading();
+        case 'reset_heading': return (a) => { imuOff = cur.h - st0.h - (a.length ? toNum(a[0]) : 0); return null; };
+        case 'ready': case 'stationary': return () => true;
+        case 'up': return () => 'Side.TOP';
+        case 'tilt': case 'acceleration': case 'angular_velocity': return () => [0, 0];
+        default: return () => null;
+      }
+    }
+  }
+  class Hub extends NObj {
+    constructor() { super(); this.imu = new IMU(); this.buttons = new (class extends NObj { get() { return () => []; } })(); }
+    get(n) { if (n === 'imu') return this.imu; if (n === 'buttons') return this.buttons; return DUMMY; }
+  }
+  class Sensor extends NObj {
+    constructor(type) { super(); this.type = type; }
+    get(n) {
+      const t = this.type;
+      return () => {
+        if (n === 'color') return 'Color.NONE';
+        if (n === 'distance') return 2000;
+        if (n === 'rgb' || n === 'hsv') return [0, 0, 0];
+        if (n === 'pressed' || n === 'touched') return false;
+        if (t === 'Color' || t === 'Force' || t === 'Ultra') return 0;
+        return 0;
+      };
+    }
+  }
+  class NS extends NObj { constructor(name, table) { super(); this.name = name; this.table = table || null; } get(n) { if (this.table && n in this.table) return this.table[n]; return this.table ? undefined : this.name + '.' + n; } }
+  class Watch extends NObj {
+    constructor() { super(); this.t0 = now; }
+    get(n) { const w = this; if (n === 'time') return () => (now - w.t0) * 1000; if (n === 'reset') return () => { w.t0 = now; return null; }; return () => null; }
+  }
+
+  const G = new Scope(null);
+  const B = new Map();
+  const defB = (n, f) => B.set(n, f);
+  const mathNS = new NS('math', {
+    pi: Math.PI, e: Math.E, sqrt: a => Math.sqrt(toNum(a[0])), sin: a => Math.sin(toNum(a[0])), cos: a => Math.cos(toNum(a[0])), tan: a => Math.tan(toNum(a[0])),
+    atan: a => Math.atan(toNum(a[0])), atan2: a => Math.atan2(toNum(a[0]), toNum(a[1])), asin: a => Math.asin(toNum(a[0])), acos: a => Math.acos(toNum(a[0])),
+    radians: a => toNum(a[0]) * Math.PI / 180, degrees: a => toNum(a[0]) * 180 / Math.PI, floor: a => Math.floor(toNum(a[0])), ceil: a => Math.ceil(toNum(a[0])),
+    fabs: a => Math.abs(toNum(a[0])), hypot: a => Math.hypot(...a.map(toNum)), pow: a => Math.pow(toNum(a[0]), toNum(a[1])), log: a => Math.log(toNum(a[0])), exp: a => Math.exp(toNum(a[0]))
+  });
+  const timeNS = new NS('time', { sleep: a => { doWait(toNum(a[0]) * 1000); return null; }, time: () => now, ticks_ms: () => now * 1000, sleep_ms: a => { doWait(toNum(a[0])); return null; } });
+  for (const n of ['Stop', 'Direction', 'Port', 'Color', 'Button', 'Side', 'Icon', 'Axis']) defB(n, new NS(n));
+  defB('math', mathNS); defB('time', timeNS);
+  defB('wait', a => { doWait(toNum(a[0])); return null; });
+  defB('Motor', (a, k) => new Motor(A(a, k, 0, 'port'), A(a, k, 1, 'positive_direction', null)));
+  defB('DriveBase', (a, k) => {
+    const l = A(a, k, 0, 'left_motor'), r = A(a, k, 1, 'right_motor');
+    if (l instanceof Motor) l.wheel = 'L'; if (r instanceof Motor) r.wheel = 'R';
+    cfg.wheel = toNum(A(a, k, 2, 'wheel_diameter')); cfg.track = toNum(A(a, k, 3, 'axle_track'));
+    // Pybricks-Standard (Näherung): 40 % der Höchstgeschwindigkeit, Beschleunigung = 4 × Tempo pro Sekunde
+    const maxMm = 1000 * Math.PI * cfg.wheel / 360;
+    cfg.straight = 0.4 * maxMm; cfg.turn = 0.4 * maxMm / (cfg.track / 2) * 180 / Math.PI; cfg.sacc = 4 * cfg.straight; cfg.tacc = 4 * cfg.turn;
+    return new DriveBase();
+  });
+  for (const h of ['PrimeHub', 'InventorHub', 'EssentialHub', 'CityHub', 'TechnicHub', 'MoveHub']) defB(h, () => new Hub());
+  defB('ColorSensor', () => new Sensor('Color')); defB('UltrasonicSensor', () => new Sensor('Ultra')); defB('ForceSensor', () => new Sensor('Force'));
+  defB('ColorDistanceSensor', () => new Sensor('Color')); defB('PUPDevice', () => new Sensor('Other'));
+  defB('StopWatch', () => new Watch());
+  defB('print', () => null);
+  defB('len', a => { const v = a[0]; if (typeof v === 'string' || Array.isArray(v)) return v.length; if (v instanceof Map) return v.size; throw exc('len() nicht möglich'); });
+  defB('range', a => {
+    let s = 0, e = 0, st = 1; const n = a.map(toNum);
+    if (n.length === 1) e = n[0]; else { s = n[0]; e = n[1]; if (n[2]) st = n[2]; }
+    const out = []; for (let v = s; st > 0 ? v < e : v > e; v += st) { out.push(v); if (out.length > 100000) throw halt('range() zu groß'); } return out;
+  });
+  defB('abs', a => Math.abs(toNum(a[0])));
+  defB('min', a => { const xs = a.length === 1 && Array.isArray(a[0]) ? a[0] : a; return Math.min(...xs.map(toNum)); });
+  defB('max', a => { const xs = a.length === 1 && Array.isArray(a[0]) ? a[0] : a; return Math.max(...xs.map(toNum)); });
+  defB('round', a => { const v = toNum(a[0]); if (a.length > 1 && a[1] !== null) { const f = Math.pow(10, toNum(a[1])); return Math.round(v * f) / f; } return Math.round(v); });
+  defB('int', a => Math.trunc(toNum(a[0]))); defB('float', a => toNum(a[0]));
+  defB('str', a => { const v = a[0]; return v === true ? 'True' : v === false ? 'False' : v === null ? 'None' : String(v); });
+  defB('bool', a => truthy(a[0])); defB('sum', a => a[0].reduce((x, y) => x + toNum(y), 0));
+  defB('list', a => a.length ? Array.from(a[0] instanceof Map ? a[0].keys() : a[0]) : []); defB('tuple', a => a.length ? Array.from(a[0]) : []);
+  defB('dict', () => new Map()); defB('enumerate', a => a[0].map((x, i) => [i, x])); defB('zip', a => { const n = Math.min(...a.map(x => x.length)); const o = []; for (let i = 0; i < n; i++) o.push(a.map(x => x[i])); return o; });
+  defB('sorted', a => Array.from(a[0]).sort((x, y) => x < y ? -1 : x > y ? 1 : 0)); defB('reversed', a => Array.from(a[0]).reverse());
+  defB('all', a => a[0].every(truthy)); defB('any', a => a[0].some(truthy)); defB('pow', a => Math.pow(toNum(a[0]), toNum(a[1])));
+  defB('divmod', a => [Math.floor(toNum(a[0]) / toNum(a[1])), mod(toNum(a[0]), toNum(a[1]))]); defB('isinstance', () => false);
+  for (const n of ['Exception', 'ValueError', 'RuntimeError', 'ZeroDivisionError', 'SystemExit', 'KeyboardInterrupt', 'StopIteration', 'IndexError', 'KeyError', 'OSError', 'TypeError'])
+    defB(n, a => ({ kind: 'exc', name: n, msg: a.length ? String(a[0]) : '' }));
+
+  // ----- Auswertung -----
+  function lookup(sc, name) {
+    for (let s = sc; s; s = s.parent) if (s.v.has(name)) return s.v.get(name);
+    if (B.has(name)) return B.get(name);
+    throw exc(`Name '${name}' ist nicht definiert`);
+  }
+  function assignName(sc, name, v) {
+    if (v instanceof Motor && !v.name) v.name = name;
+    if (sc.globals && sc.globals.has(name)) G.v.set(name, v); else sc.v.set(name, v);
+  }
+  function findAttr(cls, n) {
+    if (cls.attrs.has(n)) return cls.attrs.get(n);
+    for (const b of cls.bases) { if (b && b.kind === 'class') { const r = findAttr(b, n); if (r !== undefined) return r; } }
+    return undefined;
+  }
+  function listMethod(o, n) {
+    switch (n) {
+      case 'append': return a => { o.push(a[0]); return null; };
+      case 'extend': return a => { o.push(...a[0]); return null; };
+      case 'pop': return a => { if (!o.length) throw exc('IndexError: pop from empty list'); return a.length ? o.splice(toNum(a[0]) < 0 ? o.length + toNum(a[0]) : toNum(a[0]), 1)[0] : o.pop(); };
+      case 'insert': return a => { o.splice(toNum(a[0]), 0, a[1]); return null; };
+      case 'index': return a => { const i = o.findIndex(x => pyEq(x, a[0])); if (i < 0) throw exc('ValueError'); return i; };
+      case 'count': return a => o.filter(x => pyEq(x, a[0])).length;
+      case 'reverse': return () => { o.reverse(); return null; };
+      case 'sort': return () => { o.sort((x, y) => x < y ? -1 : x > y ? 1 : 0); return null; };
+      case 'copy': return () => o.slice();
+      case 'clear': return () => { o.length = 0; return null; };
+      case 'remove': return a => { const i = o.findIndex(x => pyEq(x, a[0])); if (i >= 0) o.splice(i, 1); return null; };
+    }
+    throw exc(`Liste hat kein '${n}'`);
+  }
+  function strMethod(o, n) {
+    switch (n) {
+      case 'format': return () => o; case 'upper': return () => o.toUpperCase(); case 'lower': return () => o.toLowerCase(); case 'strip': return () => o.trim();
+      case 'join': return a => Array.from(a[0]).join(o); case 'startswith': return a => o.startsWith(a[0]); case 'endswith': return a => o.endsWith(a[0]);
+      case 'replace': return a => o.split(a[0]).join(a[1]); case 'split': return a => o.split(a.length ? a[0] : /\s+/);
+    }
+    throw exc(`Text hat kein '${n}'`);
+  }
+  function dictMethod(o, n) {
+    switch (n) {
+      case 'get': return a => o.has(a[0]) ? o.get(a[0]) : (a.length > 1 ? a[1] : null);
+      case 'keys': return () => Array.from(o.keys()); case 'values': return () => Array.from(o.values()); case 'items': return () => Array.from(o.entries()).map(e => [e[0], e[1]]);
+      case 'update': return a => { for (const [k2, v] of a[0]) o.set(k2, v); return null; };
+      case 'pop': return a => { const v = o.get(a[0]); o.delete(a[0]); return v === undefined ? (a.length > 1 ? a[1] : null) : v; };
+      case 'setdefault': return a => { if (!o.has(a[0])) o.set(a[0], a.length > 1 ? a[1] : null); return o.get(a[0]); };
+    }
+    throw exc(`Dictionary hat kein '${n}'`);
+  }
+  function getAttr(o, n) {
+    if (o && o.kind === 'inst') {
+      if (o.attrs.has(n)) return o.attrs.get(n);
+      const f = findAttr(o.cls, n);
+      if (f !== undefined) return f && f.kind === 'func' ? { kind: 'bound', fn: f, self: o } : f;
+      throw exc(`Objekt hat kein Attribut '${n}'`);
+    }
+    if (o && o.kind === 'class') { const f = findAttr(o, n); if (f !== undefined) return f; throw exc(`Klasse hat kein Attribut '${n}'`); }
+    if (o instanceof NObj) { const r = o.get(n); return r === undefined ? (() => null) : r; }
+    if (o === DUMMY) return DUMMY;
+    if (Array.isArray(o)) return listMethod(o, n);
+    if (typeof o === 'string') return strMethod(o, n);
+    if (o instanceof Map) return dictMethod(o, n);
+    throw exc(`Kein Attribut '${n}'`);
+  }
+  function pyEq(a, b) {
+    if (a === b) return true;
+    if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => pyEq(x, b[i]));
+    if (typeof a === 'boolean' && typeof b === 'number') return +a === b; if (typeof a === 'number' && typeof b === 'boolean') return a === +b;
+    return false;
+  }
+  function contains(c, x) {
+    if (typeof c === 'string') return c.includes(x); if (Array.isArray(c)) return c.some(y => pyEq(y, x)); if (c instanceof Map) return c.has(x);
+    if (c === DUMMY) return false; throw exc("'in' nicht möglich");
+  }
+  function cmpOp(op, a, b) {
+    switch (op) {
+      case '==': return pyEq(a, b); case '!=': return !pyEq(a, b);
+      case 'is': return a === b; case 'is not': return a !== b;
+      case 'in': return contains(b, a); case 'not in': return !contains(b, a);
+    }
+    const x = (typeof a === 'string' && typeof b === 'string') ? a : toNum(a), y = (typeof a === 'string' && typeof b === 'string') ? b : toNum(b);
+    return op === '<' ? x < y : op === '>' ? x > y : op === '<=' ? x <= y : x >= y;
+  }
+  function binop(op, a, b) {
+    switch (op) {
+      case '+': if (typeof a === 'string' && typeof b === 'string') return a + b; if (Array.isArray(a) && Array.isArray(b)) return a.concat(b); return toNum(a) + toNum(b);
+      case '-': return toNum(a) - toNum(b);
+      case '*':
+        if ((Array.isArray(a) || typeof a === 'string') && typeof b === 'number') { if (Array.isArray(a)) { let o = []; for (let i = 0; i < b; i++) o = o.concat(a); return o; } return a.repeat(Math.max(0, b)); }
+        return toNum(a) * toNum(b);
+      case '/': { const y = toNum(b); if (y === 0) throw exc('ZeroDivisionError'); return toNum(a) / y; }
+      case '//': { const y = toNum(b); if (y === 0) throw exc('ZeroDivisionError'); return Math.floor(toNum(a) / y); }
+      case '%': if (typeof a === 'string') return a; return mod(toNum(a), toNum(b));
+      case '**': return Math.pow(toNum(a), toNum(b));
+      case '&': return toNum(a) & toNum(b); case '|': return toNum(a) | toNum(b); case '^': return toNum(a) ^ toNum(b);
+      case '<<': return toNum(a) << toNum(b); case '>>': return toNum(a) >> toNum(b);
+    }
+    throw exc('Operator nicht unterstützt: ' + op);
+  }
+  function toIter(v) {
+    if (Array.isArray(v)) return v; if (typeof v === 'string') return Array.from(v); if (v instanceof Map) return Array.from(v.keys());
+    if (v === DUMMY) return []; throw exc('Objekt ist nicht iterierbar');
+  }
+  function sliceArr(o, lo, hi, st) {
+    const n = o.length, step = st === null ? 1 : toNum(st);
+    const norm = (v, d) => { if (v === null) return d; v = toNum(v); if (v < 0) v += n; return Math.max(0, Math.min(n, v)); };
+    let a = norm(lo, step > 0 ? 0 : n - 1), b = norm(hi, step > 0 ? n : -1);
+    const out = []; for (let i = a; step > 0 ? i < b : i > b; i += step) out.push(o[i]);
+    return typeof o === 'string' ? out.join('') : out;
+  }
+  function index(o, i) {
+    if (o instanceof Map) { if (!o.has(i)) throw exc('KeyError'); return o.get(i); }
+    if (o === DUMMY) return DUMMY;
+    const n = toNum(i), k = n < 0 ? o.length + n : n;
+    if (!(Array.isArray(o) || typeof o === 'string') || k < 0 || k >= o.length) throw exc('IndexError');
+    return o[k];
+  }
+
+  function evalExpr(n, sc) {
+    if (++ops > OPLIMIT) throw halt('Programm nach sehr vielen Schritten abgebrochen (Endlosschleife? Sensorwerte werden nicht simuliert).');
+    switch (n.k) {
+      case 'const': return n.v;
+      case 'name': curLine = n.line || curLine; return lookup(sc, n.n);
+      case 'tuple': case 'list': return n.items.map(e => evalExpr(e, sc));
+      case 'dict': { const m = new Map(); for (const [k2, v] of n.pairs) m.set(evalExpr(k2, sc), evalExpr(v, sc)); return m; }
+      case 'attr': return getAttr(evalExpr(n.o, sc), n.n);
+      case 'index': return index(evalExpr(n.o, sc), evalExpr(n.i, sc));
+      case 'slice': return sliceArr(evalExpr(n.o, sc), n.lo ? evalExpr(n.lo, sc) : null, n.hi ? evalExpr(n.hi, sc) : null, n.st ? evalExpr(n.st, sc) : null);
+      case 'unary': { const v = evalExpr(n.e, sc); return n.op === '-' ? -toNum(v) : n.op === '+' ? toNum(v) : ~toNum(v); }
+      case 'not': return !truthy(evalExpr(n.e, sc));
+      case 'and': { const a = evalExpr(n.a, sc); return truthy(a) ? evalExpr(n.b, sc) : a; }
+      case 'or': { const a = evalExpr(n.a, sc); return truthy(a) ? a : evalExpr(n.b, sc); }
+      case 'cond': return truthy(evalExpr(n.c, sc)) ? evalExpr(n.t, sc) : evalExpr(n.f, sc);
+      case 'bin': return binop(n.op, evalExpr(n.a, sc), evalExpr(n.b, sc));
+      case 'cmp': { let a = evalExpr(n.first, sc); for (const [op, e] of n.rest) { const b = evalExpr(e, sc); if (!cmpOp(op, a, b)) return false; a = b; } return true; }
+      case 'lambda': return makeFunc('<lambda>', n.params, [{ k: 'return', e: n.body, line: n.line }], sc);
+      case 'comp': {
+        const out = [];
+        const run = (ci, s2) => {
+          if (ci === n.clauses.length) { out.push(evalExpr(n.elt, s2)); return; }
+          const c = n.clauses[ci];
+          for (const item of toIter(evalExpr(c.iter, s2))) { assignTarget(c.target, item, s2); if (c.conds.every(x => truthy(evalExpr(x, s2)))) run(ci + 1, s2); }
+        };
+        run(0, new Scope(sc)); return out;
+      }
+      case 'call': {
+        curLine = n.line || curLine;
+        const f = evalExpr(n.f, sc), args = [], kw = {};
+        for (const a of n.args) { if (a.k === 'star') args.push(...toIter(evalExpr(a.e, sc))); else args.push(evalExpr(a, sc)); }
+        for (const [name, e] of n.kw) { const v = evalExpr(e, sc); if (name === null) { for (const [k2, v2] of v) kw[k2] = v2; } else kw[name] = v; }
+        return call(f, args, kw);
+      }
+    }
+    throw exc('Ausdruck nicht unterstützt: ' + n.k);
+  }
+  function makeFunc(name, params, body, closure) {
+    const defaults = params.map(p => p.d ? evalExpr(p.d, closure) : undefined);
+    return { kind: 'func', name, params, body, closure, defaults };
+  }
+  function call(f, args, kw) {
+    if (typeof f === 'function') return f(args, kw);
+    if (f && f.kind === 'func') return callFunc(f, args, kw);
+    if (f && f.kind === 'bound') return call(f.fn, [f.self, ...args], kw);
+    if (f && f.kind === 'class') {
+      const inst = { kind: 'inst', cls: f, attrs: new Map() };
+      const init = findAttr(f, '__init__');
+      if (init) call(init, [inst, ...args], kw);
+      return inst;
+    }
+    if (f === DUMMY) return DUMMY;
+    throw exc('Objekt ist nicht aufrufbar');
+  }
+  function callFunc(f, args, kw) {
+    if (++depth > 120) { depth = 0; throw halt('Rekursion zu tief'); }
+    const sc = new Scope(f.closure); let i = 0; const used = new Set();
+    for (let pi = 0; pi < f.params.length; pi++) {
+      const p = f.params[pi];
+      if (p.star === 1) { sc.v.set(p.n, args.slice(i)); i = args.length; }
+      else if (p.star === 2) { const m = new Map(); for (const k2 of Object.keys(kw)) if (!used.has(k2)) m.set(k2, kw[k2]); sc.v.set(p.n, m); }
+      else if (i < args.length) sc.v.set(p.n, args[i++]);
+      else if (p.n in kw) { sc.v.set(p.n, kw[p.n]); used.add(p.n); }
+      else if (f.defaults[pi] !== undefined) sc.v.set(p.n, f.defaults[pi]);
+      else { depth--; throw exc(`${f.name}() fehlt das Argument '${p.n}'`); }
+    }
+    let r;
+    try { r = execBlock(f.body, sc); } finally { depth--; }
+    return r && r.r === 'return' ? r.v : null;
+  }
+  function assignTarget(t, v, sc) {
+    switch (t.k) {
+      case 'name': assignName(sc, t.n, v); return;
+      case 'tuple': case 'list': { const xs = toIter(v); if (xs.length !== t.items.length) throw exc('Entpacken: falsche Anzahl Werte'); t.items.forEach((it, i) => assignTarget(it, xs[i], sc)); return; }
+      case 'attr': { if (v instanceof Motor && !v.name) v.name = t.n; const o = evalExpr(t.o, sc); if (o && o.kind === 'inst') o.attrs.set(t.n, v); else if (o && o.kind === 'class') o.attrs.set(t.n, v); return; }
+      case 'index': { const o = evalExpr(t.o, sc), i = evalExpr(t.i, sc); if (o instanceof Map) o.set(i, v); else if (Array.isArray(o)) { const n = toNum(i); o[n < 0 ? o.length + n : n] = v; } return; }
+    }
+    throw exc('Zuweisung nicht möglich');
+  }
+  function execBlock(body, sc) {
+    for (const s of body) { const r = execStmt(s, sc); if (r) return r; }
+    return null;
+  }
+  function execStmt(n, sc) {
+    if (++ops > OPLIMIT) throw halt('Programm nach sehr vielen Schritten abgebrochen (Endlosschleife? Sensorwerte werden nicht simuliert).');
+    curLine = n.line || curLine;
+    if (depth === 0) topLine = curLine;
+    switch (n.k) {
+      case 'expr': evalExpr(n.e, sc); return null;
+      case 'assign': { const v = evalExpr(n.value, sc); for (const t of n.targets) assignTarget(t, v, sc); return null; }
+      case 'aug': { const cur2 = evalExpr(n.target, sc); assignTarget(n.target, binop(n.op, cur2, evalExpr(n.value, sc)), sc); return null; }
+      case 'pass': return null;
+      case 'break': return { r: 'break' };
+      case 'continue': return { r: 'continue' };
+      case 'return': return { r: 'return', v: n.e ? evalExpr(n.e, sc) : null };
+      case 'global': if (sc !== G) { sc.globals = sc.globals || new Set(); n.names.forEach(x => sc.globals.add(x)); } return null;
+      case 'import': for (const [full, alias] of n.names) { const base = full.split('.')[0]; if (!sc.v.has(alias) && B.has(base) && alias === base) continue; if (!B.has(base)) sc.v.set(alias, DUMMY); } return null;
+      case 'from': for (const [nm, alias] of n.names) { if (nm === '*') continue; if (!B.has(nm) && !sc.v.has(alias)) sc.v.set(alias, DUMMY); else if (B.has(nm) && alias !== nm) sc.v.set(alias, B.get(nm)); } return null;
+      case 'def': assignName(sc, n.name, makeFunc(n.name, n.params, n.body, sc)); return null;
+      case 'class': {
+        const cs = new Scope(sc); execBlock(n.body, cs);
+        assignName(sc, n.name, { kind: 'class', name: n.name, attrs: cs.v, bases: n.bases.map(b => evalExpr(b, sc)) }); return null;
+      }
+      case 'if': for (const [c, body] of n.branches) { if (truthy(evalExpr(c, sc))) return execBlock(body, sc); } return execBlock(n.orelse, sc);
+      case 'while': {
+        let guard = 0;
+        while (truthy(evalExpr(n.c, sc))) {
+          if (++guard > 200000) throw halt('Schleife nach sehr vielen Durchläufen abgebrochen.');
+          const r = execBlock(n.body, sc);
+          if (r) { if (r.r === 'break') return null; if (r.r === 'return') return r; }
+        }
+        return execBlock(n.orelse, sc);
+      }
+      case 'for': {
+        for (const item of toIter(evalExpr(n.iter, sc))) {
+          assignTarget(n.target, item, sc);
+          const r = execBlock(n.body, sc);
+          if (r) { if (r.r === 'break') return null; if (r.r === 'return') return r; }
+        }
+        return execBlock(n.orelse, sc);
+      }
+      case 'with': { for (const [, tg] of n.items) if (tg) assignTarget(tg, DUMMY, sc); return execBlock(n.body, sc); }
+      case 'raise': {
+        let v = n.e ? evalExpr(n.e, sc) : null;
+        if (typeof v === 'function') v = v([], {});
+        if (v && v.kind === 'exc') { if (v.name === 'SystemExit' || v.name === 'KeyboardInterrupt') throw new PyErr(v.msg, curLine, true, true); throw new PyErr(v.name + (v.msg ? ': ' + v.msg : ''), curLine, false); }
+        throw new PyErr('Fehler ausgelöst', curLine, false);
+      }
+      case 'try': {
+        let r = null;
+        try {
+          try { r = execBlock(n.body, sc); if (!r) r = execBlock(n.orelse, sc); }
+          catch (e) {
+            if (e instanceof PyErr && !e.halt && n.handlers.length) { const h = n.handlers[0]; if (h.name) assignName(sc, h.name, e.message); r = execBlock(h.body, sc); }
+            else throw e;
+          }
+        } finally { const fr = execBlock(n.fin, sc); if (fr) r = fr; }
+        return r;
+      }
+    }
+    throw exc('Anweisung nicht unterstützt: ' + n.k);
+  }
+
+  try { execBlock(ast, G); }
+  catch (e) {
+    if (e instanceof PyErr) { if (!e.exit) warn(e.line, e.message + (e.halt ? '' : ' (die Simulation endet hier)')); }
+    else if (e instanceof RangeError) warn(curLine, 'Zu tiefe Verschachtelung');
+    else throw e;
+  }
+  try { flushWheels(); closeDrive(); } catch (e) { /* Schlussaufräumen */ }
+  return finish();
+
+  function finish() {
+    events.sort((a, b) => a.t0 - b.t0 || a.seq - b.seq);
+    moves.sort((a, b) => a.t0 - b.t0 || a.seq - b.seq);
+    actions.sort((a, b) => a.t0 - b.t0 || a.seq - b.seq);
+    let len = 0, total = 0;
+    const b = { minX: st0.x, maxX: st0.x, minY: st0.y, maxY: st0.y };
+    for (const m of moves) { len += Math.abs(m.L); for (const q of m.pts) { b.minX = Math.min(b.minX, q.x); b.maxX = Math.max(b.maxX, q.x); b.minY = Math.min(b.minY, q.y); b.maxY = Math.max(b.maxY, q.y); } }
+    for (const e of events) total = Math.max(total, e.t0 + e.dur);
+    total = Math.max(total, typeof now === 'number' ? now : 0);
+    for (const a of actions) a.p0 = poseAtMoves(moves, st0, a.t0).p;
+    const end = moves.length ? moves[moves.length - 1].p1 : { ...st0 };
+    return { steps: events, events, moves, actions, warnings, cfg, total, length: len, start: st0, end, bounds: b };
+  }
+}
+
+function parseCode(src, defaults) { return runProgram(src, defaults); }
+// </pure>
+
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const EXAMPLE = `# Beispiel: eigene Funktionen werden wirklich ausgeführt
+from pybricks.hubs import PrimeHub
+from pybricks.pupdevices import Motor
+from pybricks.parameters import Port, Direction
+from pybricks.robotics import DriveBase
+
+hub = PrimeHub()
+lm = Motor(Port.A, Direction.COUNTERCLOCKWISE)
+rm = Motor(Port.B)
+lmk = Motor(Port.C)
+db = DriveBase(lm, rm, 62.4, 135)
+
+def move(mm, speed=300):
+    db.settings(speed, 600)
+    db.straight(mm)
+
+def turn(grad):
+    db.turn(grad)
+
+move(600)
+turn(90)
+move(400)
+lmk.run_angle(200, 360)
+db.arc(300, 120)
+for i in range(3):
+    move(250)
+    turn(120)
+move(-300)
+`;
+  const KEY = 'pybricks-fahrtvorschau-code', SKEY = 'pybricks-fahrtvorschau-set', OKEY = 'pybricks-fahrtvorschau-obj';
+  const NUM_IDS = ['rbW', 'rbL', 'matW', 'matH', 'stX', 'stY', 'stH'];
+  const codeEl = $('code'), cv = $('cv'), ctx = cv.getContext('2d');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let model = null, t = 0, playing = false, last = 0, dpr = 1, activeIdx = -1;
+  let matImg = null, prevCnt = 0, spawnAcc = 0;
+  let mode = 'play', tracks = new Map(), objects = [], selId = null, hits = [], viewLock = null, drag = null, lastView = null, nextId = 1;
+  const particles = [];
+  let store = null, assetsApi = null, matAssetId = null, saveTimer = 0, ready = false, suppress = false, dirty = false;
+  const rec = { pose: { x: 0, y: 0, h: 0 }, objs: new Map(), keys: new Set(), on: false, cur: { d: 0, a: 0, l: 0, r: 0 }, lines: [], trail: [], act: null, startKey: '', last: 0, acc: 0, touch: '' };
+
+  try { codeEl.value = localStorage.getItem(KEY) || EXAMPLE; } catch (e) { codeEl.value = EXAMPLE; }
+  try {
+    const sv = JSON.parse(localStorage.getItem(SKEY) || '{}');
+    for (const id of NUM_IDS) if (sv[id] !== undefined) $(id).value = sv[id];
+    if (sv.matShow !== undefined) $('matShow').checked = sv.matShow;
+    if (sv.showNames !== undefined) $('showNames').checked = sv.showNames;
+  } catch (e) { /* optional */ }
+  try {
+    const ov = JSON.parse(localStorage.getItem(OKEY) || '[]');
+    if (Array.isArray(ov)) objects = ov.filter(o => o && Number.isFinite(o.x) && Number.isFinite(o.y) && o.w > 0 && o.h > 0).map(o => ({ id: nextId++, name: String(o.name || 'Objekt'), x: o.x, y: o.y, w: o.w, h: o.h, r: Number.isFinite(o.r) ? o.r : 0, obs: !!o.obs, mov: !!o.mov }));
+  } catch (e) { /* optional */ }
+  function saveSettings() {
+    try {
+      const o = {}; for (const id of NUM_IDS) o[id] = $(id).value; o.matShow = $('matShow').checked; o.showNames = $('showNames').checked;
+      localStorage.setItem(SKEY, JSON.stringify(o));
+    } catch (e) { /* optional */ }
+    scheduleSave();
+  }
+  function saveObjs() { scheduleSave(); try { localStorage.setItem(OKEY, JSON.stringify(objects.map(({ name, x, y, w, h, r, obs, mov }) => ({ name, x, y, w, h, r, obs, mov })))); } catch (e) { /* optional */ } }
+
+  const val = (id, def) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : def; };
+  const mat = () => ({ w: Math.max(100, val('matW', 2362)), h: Math.max(100, val('matH', 1143)) });
+  function robotDims() {
+    const track = (model && model.cfg.track) || 114;
+    const w = val('rbW', 0), l = val('rbL', 0);
+    return { rw: w > 0 ? w : track + 50, rl: l > 0 ? l : Math.max(track * 0.9, 120) };
+  }
+  const poseAt = time => poseAtMoves(model.moves, model.start, time);
+
+  // ----- Kollisionen: Roboter (gedrehtes Rechteck) gegen Objekt (achsparalleles Rechteck) -----
+  function overlaps(p, rw, rl, o) {
+    const r = p.h * Math.PI / 180, fx = Math.sin(r), fy = Math.cos(r), rx = Math.cos(r), ry = -Math.sin(r);
+    const q = (o.r || 0) * Math.PI / 180, gx = Math.cos(q), gy = -Math.sin(q), kx = Math.sin(q), ky = Math.cos(q);
+    const dx = o.x - p.x, dy = o.y - p.y, hw = rw / 2, hl = rl / 2, ow = o.w / 2, oh = o.h / 2;
+    if (dx * dx + dy * dy > (Math.hypot(hw, hl) + Math.hypot(ow, oh)) ** 2) return false;
+    const sep = (ax, ay) => Math.abs(dx * ax + dy * ay) > hw * Math.abs(ax * rx + ay * ry) + hl * Math.abs(ax * fx + ay * fy) + ow * Math.abs(ax * gx + ay * gy) + oh * Math.abs(ax * kx + ay * ky);
+    return !(sep(rx, ry) || sep(fx, fy) || sep(gx, gy) || sep(kx, ky));
+  }
+  // Kleinste Verschiebung, um das Objekt aus dem Roboter zu schieben. Nur bei frontalem (vorne/hinten) Kontakt.
+  function pushOut(p, rw, rl, o) {
+    const r = p.h * Math.PI / 180, fx = Math.sin(r), fy = Math.cos(r), rx = Math.cos(r), ry = -Math.sin(r);
+    const q = (o.r || 0) * Math.PI / 180, gx = Math.cos(q), gy = -Math.sin(q), kx = Math.sin(q), ky = Math.cos(q);
+    const dx = o.x - p.x, dy = o.y - p.y, hw = rw / 2, hl = rl / 2, ow = o.w / 2, oh = o.h / 2;
+    let best = null;
+    for (const [ax, ay] of [[rx, ry], [fx, fy], [gx, gy], [kx, ky]]) {
+      const dist = dx * ax + dy * ay;
+      const depth = hw * Math.abs(ax * rx + ay * ry) + hl * Math.abs(ax * fx + ay * fy) + ow * Math.abs(ax * gx + ay * gy) + oh * Math.abs(ax * kx + ay * ky) - Math.abs(dist);
+      if (depth <= 0) return null;
+      if (!best || depth < best.depth) best = { depth, nx: dist >= 0 ? ax : -ax, ny: dist >= 0 ? ay : -ay };
+    }
+    if (Math.abs(best.nx * fx + best.ny * fy) < 0.5) return null;
+    return { x: best.nx * (best.depth + 0.01), y: best.ny * (best.depth + 0.01) };
+  }
+  function objAt(o, time) {
+    const tr = o.mov ? tracks.get(o.id) : null;
+    if (!tr || tr.length < 2 || time <= tr[0].t) return o;
+    let lo = 0, hi = tr.length - 1;
+    if (time >= tr[hi].t) return { ...o, x: tr[hi].x, y: tr[hi].y };
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (tr[mid].t <= time) lo = mid; else hi = mid; }
+    const a = tr[lo], b = tr[hi], f = b.t > a.t ? (time - a.t) / (b.t - a.t) : 1;
+    return { ...o, x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+  }
+  function computeHits() {
+    hits = []; tracks = new Map();
+    if (!model) return;
+    const { rw, rl } = robotDims();
+    const st = new Map(), seen = new Set();
+    for (const o of objects) if (o.mov) { st.set(o.id, { x: o.x, y: o.y }); tracks.set(o.id, [{ t: 0, x: o.x, y: o.y }]); }
+    const step = (p, tm, line, dt) => {
+      for (const o of objects) {
+        const s = st.get(o.id), q = s ? { x: s.x, y: s.y, w: o.w, h: o.h, r: o.r } : o;
+        if (!overlaps(p, rw, rl, q)) continue;
+        if (o.obs && !seen.has(o.id)) { seen.add(o.id); hits.push({ o, t: tm, p: { ...p }, line }); }
+        if (s) {
+          const push = pushOut(p, rw, rl, q);
+          if (push) {
+            const tr = tracks.get(o.id), last = tr[tr.length - 1];
+            if (tm - last.t > 2 * dt + 1e-6) tr.push({ t: tm - dt, x: last.x, y: last.y });
+            s.x += push.x; s.y += push.y; tr.push({ t: tm, x: s.x, y: s.y });
+          }
+        }
+      }
+    };
+    step(model.start, 0, 0, 0.05);
+    for (const m of model.moves) {
+      const n = Math.max(2, Math.min(400, Math.max(Math.ceil(Math.abs(m.L) / 8), Math.ceil(Math.abs(m.dh) / 2))));
+      for (let i = 1; i <= n; i++) {
+        const f = i / n, d = m.ease ? m.ease(f) : f;
+        step(applyMove(m.p0, m.L * d, m.dh * d), m.t0 + m.dur * f, m.line, Math.max(1e-3, m.dur / n));
+      }
+    }
+    hits.sort((a, b) => a.t - b.t);
+  }
+  const touching = (p, time) => { const { rw, rl } = robotDims(); return objects.filter(o => o.obs && overlaps(p, rw, rl, objNow(o))); };
+  // Aktueller Zustand eines Objekts: im Aufzeichnen-Modus live, sonst aus der berechneten Fahrt
+  function objNow(o) {
+    if (mode === 'rec') { const s = o.mov ? rec.objs.get(o.id) : null; return s ? { ...o, x: s.x, y: s.y } : o; }
+    return objAt(o, t);
+  }
+  const curPose = () => mode === 'rec' ? rec.pose : poseAt(t).p;
+
+  // ----- Aktionsmotoren -----
+  function activeAction(time) {
+    let best = null;
+    for (const st of model.actions) { if (st.t0 <= time + 1e-9) best = st; else break; }
+    if (!best) return null;
+    const age = time - (best.t0 + best.dur);
+    if (age > 0.8) return null;
+    return { st: best, running: age <= 0, k: age <= 0 ? 1 : 1 - age / 0.8 };
+  }
+  function actionCount(time) { let n = 0; for (const st of model.actions) { if (st.t0 <= time + 1e-9) n++; else break; } return n; }
+  function actionPos(st) {
+    const { rw, rl } = robotDims();
+    const side = /left|links|^l(m|_|$)/i.test(st.obj) ? -1 : /right|rechts|^r(m|_|$)/i.test(st.obj) ? 1 : 0;
+    const lx = side * rw / 2 * 0.7, lf = rl / 2, p = st.p0, r = p.h * Math.PI / 180;
+    return { x: p.x + lx * Math.cos(r) + lf * Math.sin(r), y: p.y - lx * Math.sin(r) + lf * Math.cos(r) };
+  }
+  function spawn(st, n) {
+    if (reduce) return;
+    const q = actionPos(st);
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = 40 + Math.random() * 90;
+      particles.push({ wx: q.x, wy: q.y, ox: 0, oy: 0, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 20, age: 0, life: 0.5 + Math.random() * 0.5, r: 1.5 + Math.random() * 2 });
+    }
+  }
+  function syncTrigger() { prevCnt = actionCount(t); particles.length = 0; spawnAcc = 0; }
+
+  // ----- Ansicht -----
+  function getView(W, H) {
+    if (viewLock) return viewLock;
+    const { rw, rl } = robotDims(), rr = Math.max(rw, rl) / 2;
+    const b = model.bounds, M = mat(), showMat = $('matShow').checked;
+    let minX = Math.min(b.minX, model.start.x) - rr, maxX = Math.max(b.maxX, model.start.x) + rr, minY = Math.min(b.minY, model.start.y) - rr, maxY = Math.max(b.maxY, model.start.y) + rr;
+    for (const o of objects) { { const e = Math.hypot(o.w, o.h) / 2; minX = Math.min(minX, o.x - e); maxX = Math.max(maxX, o.x + e); minY = Math.min(minY, o.y - e); maxY = Math.max(maxY, o.y + e); } }
+    for (const tr of tracks.values()) for (const q of tr) { minX = Math.min(minX, q.x); maxX = Math.max(maxX, q.x); minY = Math.min(minY, q.y); maxY = Math.max(maxY, q.y); }
+    if (showMat) { minX = Math.min(minX, 0); maxX = Math.max(maxX, M.w); minY = Math.min(minY, 0); maxY = Math.max(maxY, M.h); }
+    const spanX = Math.max(maxX - minX, 600), spanY = Math.max(maxY - minY, 450), pad = 18;
+    return { s: Math.min((W - 2 * pad) / spanX, (H - 2 * pad) / spanY), cx: (minX + maxX) / 2, cy: (minY + maxY) / 2, W, H };
+  }
+  const toWorld = (v, px, py) => ({ x: v.cx + (px - v.W / 2) / v.s, y: v.cy - (py - v.H / 2) / v.s });
+
+  function draw() {
+    const W = cv.clientWidth, H = cv.clientHeight;
+    if (!W || !H) return;
+    const cs = getComputedStyle(document.documentElement);
+    const C = n => cs.getPropertyValue(n).trim();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const { rw, rl } = robotDims();
+    const M = mat(), showMat = $('matShow').checked;
+    const view = getView(W, H); lastView = view;
+    const { s, cx, cy } = view;
+    const X = x => W / 2 + (x - cx) * s, Y = y => H / 2 - (y - cy) * s;
+
+    if (showMat) {
+      if (matImg) ctx.drawImage(matImg, X(0), Y(M.h), M.w * s, M.h * s);
+      else { ctx.fillStyle = C('--surface'); ctx.fillRect(X(0), Y(M.h), M.w * s, M.h * s); }
+    }
+    const gs = [50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 20000];
+    const g = gs.find(v => v * s >= 48) || 20000;
+    if (!(showMat && matImg)) {
+      ctx.lineWidth = 1; ctx.strokeStyle = C('--grid'); ctx.beginPath();
+      for (let x = Math.ceil((cx - W / 2 / s) / g) * g; x <= cx + W / 2 / s; x += g) { const px = Math.round(X(x)) + .5; ctx.moveTo(px, 0); ctx.lineTo(px, H); }
+      for (let y = Math.ceil((cy - H / 2 / s) / g) * g; y <= cy + H / 2 / s; y += g) { const py = Math.round(Y(y)) + .5; ctx.moveTo(0, py); ctx.lineTo(W, py); }
+      ctx.stroke();
+    }
+    if (showMat) {
+      ctx.lineWidth = 2; ctx.strokeStyle = C('--muted'); ctx.strokeRect(X(0), Y(M.h), M.w * s, M.h * s);
+      if (!matImg) {
+        ctx.fillStyle = C('--muted'); ctx.font = '11px ' + C('--font-mono'); ctx.textAlign = 'left';
+        ctx.fillText('Matte ' + fmt(M.w) + ' × ' + fmt(M.h) + ' mm', X(0) + 8, Y(M.h) + 16);
+      }
+    }
+
+    const isRec = mode === 'rec';
+    const MV = isRec ? [] : model.moves;
+    const clock = isRec ? performance.now() / 1000 : t;
+    const cur = isRec ? { p: rec.pose, i: -1, f: 0 } : poseAt(t);
+    const nowTouch = touching(cur.p, t);
+
+    // Objekte und Hindernisse (gedreht um ihre Mitte)
+    for (const o0 of objects) {
+      const o = objNow(o0);
+      const w = o.w * s, hh = o.h * s, x0 = -w / 2, y0 = -hh / 2;
+      const hot = nowTouch.some(q => q.id === o.id), sel = o.id === selId;
+      if (o.mov && Math.abs(o.x - o0.x) + Math.abs(o.y - o0.y) > 1) {
+        ctx.save(); ctx.translate(X(o0.x), Y(o0.y)); ctx.rotate((o.r || 0) * Math.PI / 180);
+        ctx.globalAlpha = .45; ctx.setLineDash([3, 4]); ctx.lineWidth = 1.5; ctx.strokeStyle = C('--muted'); ctx.strokeRect(x0, y0, w, hh); ctx.restore();
+      }
+      ctx.save(); ctx.translate(X(o.x), Y(o.y)); ctx.rotate((o.r || 0) * Math.PI / 180);
+      ctx.save();
+      if (o.obs) {
+        ctx.fillStyle = C('--danger'); ctx.globalAlpha = hot ? .6 : .26; ctx.fillRect(x0, y0, w, hh);
+        ctx.globalAlpha = .5; ctx.strokeStyle = C('--danger'); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.rect(x0, y0, w, hh); ctx.clip(); ctx.beginPath();
+        for (let k = -hh; k < w; k += 9) { ctx.moveTo(x0 + k, y0 + hh); ctx.lineTo(x0 + k + hh, y0); }
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = C('--accent'); ctx.globalAlpha = .14; ctx.fillRect(x0, y0, w, hh);
+      }
+      ctx.restore();
+      ctx.lineWidth = sel ? 3 : 2; ctx.strokeStyle = o.obs ? C('--danger') : C('--accent');
+      if (!o.obs) ctx.setLineDash([6, 4]);
+      ctx.strokeRect(x0, y0, w, hh);
+      ctx.setLineDash([]);
+      // Vorderkante (Ausrichtung) markieren
+      ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + w, y0); ctx.stroke();
+      if (sel) { ctx.lineWidth = 1; ctx.strokeStyle = C('--fg'); ctx.strokeRect(x0 - 3, y0 - 3, w + 6, hh + 6); }
+      ctx.restore();
+      ctx.font = '11px ' + C('--font-mono'); ctx.textAlign = 'left';
+      const label = (o.obs ? '⚠ ' : '') + (o.mov ? '⇄ ' : '') + o.name, tw = ctx.measureText(label).width;
+      if ($('showNames').checked && tw + 8 < Math.max(w, hh) + 40) {
+        const lx = X(o.x) - tw / 2, ly = Y(o.y) + 4;
+        ctx.save(); ctx.globalAlpha = .9; ctx.fillStyle = C('--surface'); ctx.fillRect(lx - 3, ly - 11, tw + 6, 15); ctx.restore();
+        ctx.fillStyle = o.obs ? C('--danger') : C('--fg'); ctx.fillText(label, lx, ly);
+      }
+    }
+
+    if (!isRec && !model.moves.length) {
+      ctx.fillStyle = C('--muted'); ctx.font = '13px ' + C('--font-body'); ctx.textAlign = 'center';
+      ctx.fillText('Noch keine Fahrbefehle erkannt.', W / 2, H / 2 - 40);
+    }
+
+    const sx = model.start.x, sy = model.start.y;
+    const planned = () => { ctx.beginPath(); ctx.moveTo(X(sx), Y(sy)); for (const st of MV) for (const q of st.pts) ctx.lineTo(X(q.x), Y(q.y)); };
+    ctx.setLineDash([6, 6]); ctx.lineJoin = 'round';
+    ctx.lineWidth = 4; ctx.strokeStyle = C('--surface'); ctx.globalAlpha = .7; planned(); ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = C('--muted'); ctx.globalAlpha = .9; planned(); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+
+    const trail = () => {
+      ctx.beginPath(); ctx.moveTo(X(sx), Y(sy));
+      for (let i = 0; i < MV.length && i <= cur.i; i++) {
+        const st = model.moves[i];
+        const pts = i < cur.i ? st.pts : arcPoints(st.p0, st.L, st.dh, cur.f);
+        for (const q of pts) ctx.lineTo(X(q.x), Y(q.y));
+      }
+    };
+    ctx.lineCap = 'round'; ctx.lineWidth = 6.5; ctx.strokeStyle = C('--surface'); ctx.globalAlpha = .8; trail(); ctx.stroke();
+    ctx.lineWidth = 3.5; ctx.strokeStyle = C('--accent'); ctx.globalAlpha = 1; trail(); ctx.stroke();
+    if (isRec && rec.trail.length) {
+      const rt = () => { ctx.beginPath(); rec.trail.forEach((q, i) => i ? ctx.lineTo(X(q.x), Y(q.y)) : ctx.moveTo(X(q.x), Y(q.y))); ctx.lineTo(X(cur.p.x), Y(cur.p.y)); };
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.lineWidth = 6.5; ctx.strokeStyle = C('--surface'); ctx.globalAlpha = .8; rt(); ctx.stroke();
+      ctx.lineWidth = 3.5; ctx.strokeStyle = rec.on ? C('--danger') : C('--accent'); ctx.globalAlpha = 1; rt(); ctx.stroke();
+    }
+
+    ctx.lineWidth = 2;
+    for (const st of (isRec ? [] : model.actions)) {
+      const q = actionPos(st);
+      ctx.beginPath(); ctx.arc(X(q.x), Y(q.y), 5, 0, Math.PI * 2);
+      ctx.strokeStyle = C('--action');
+      if (st.t0 <= t) { ctx.fillStyle = C('--action'); ctx.fill(); }
+      ctx.stroke();
+    }
+
+    // Start
+    ctx.beginPath(); ctx.arc(X(sx), Y(sy), 5, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = C('--fg'); ctx.fillStyle = C('--surface'); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C('--fg'); ctx.font = '11px ' + C('--font-mono'); ctx.textAlign = 'left';
+    ctx.fillText('Start', X(sx) + 9, Y(sy) + 15);
+
+    // Kollisionsmarken
+    ctx.strokeStyle = C('--danger'); ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (const h of (isRec ? [] : hits)) { const px = X(h.p.x), py = Y(h.p.y); ctx.beginPath(); ctx.moveTo(px - 6, py - 6); ctx.lineTo(px + 6, py + 6); ctx.moveTo(px + 6, py - 6); ctx.lineTo(px - 6, py + 6); ctx.stroke(); }
+
+    // Roboter
+    const k = Math.max(1, 16 / (rw * s));
+    ctx.save(); ctx.translate(X(cur.p.x), Y(cur.p.y)); ctx.rotate(cur.p.h * Math.PI / 180); ctx.scale(s * k, s * k);
+    const wl = Math.min(62, rl * 0.6), ww = Math.min(28, rw * 0.15);
+    ctx.fillStyle = C('--robot-edge');
+    ctx.fillRect(-rw / 2, -wl / 2, ww, wl); ctx.fillRect(rw / 2 - ww, -wl / 2, ww, wl);
+    ctx.fillStyle = C('--robot'); ctx.strokeStyle = C('--robot-edge'); ctx.lineWidth = 3 / (s * k);
+    ctx.beginPath(); ctx.rect(-rw / 2 + ww / 2, -rl / 2, rw - ww, rl); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C('--robot-edge');
+    ctx.beginPath(); ctx.moveTo(0, -rl / 2 + 8); ctx.lineTo(rl * 0.2, -rl / 2 + 8 + rl * 0.28); ctx.lineTo(-rl * 0.2, -rl / 2 + 8 + rl * 0.28); ctx.closePath(); ctx.fill();
+    if (nowTouch.length) { ctx.strokeStyle = C('--danger'); ctx.lineWidth = 4 / (s * k); ctx.strokeRect(-rw / 2 - 4, -rl / 2 - 4, rw + 8, rl + 8); }
+    ctx.restore();
+
+    // Aktionsanzeige
+    const act = isRec ? rec.act : activeAction(t);
+    if (act) {
+      const st = act.st, q = actionPos(st), px = X(q.x), py = Y(q.y);
+      ctx.save(); ctx.strokeStyle = C('--action'); ctx.fillStyle = C('--action');
+      const ph = reduce ? 0 : (clock * 1.5) % 1;
+      ctx.lineWidth = 2;
+      for (const o of [0, 0.5]) {
+        const f = (ph + o) % 1;
+        ctx.globalAlpha = act.k * (1 - f) * .85; ctx.beginPath(); ctx.arc(px, py, 9 + f * 26, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.globalAlpha = act.k; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      const a0 = reduce ? 0 : (act.running ? clock : st.t0 + st.dur) * 7 * st.dir, sweep = 4.2 * st.dir, a1 = a0 + sweep;
+      ctx.beginPath(); ctx.arc(px, py, 11, a0, a1, st.dir < 0); ctx.stroke();
+      const tx = px + 11 * Math.cos(a1), ty = py + 11 * Math.sin(a1), tg = st.dir >= 0 ? 1 : -1;
+      const dx = -Math.sin(a1) * tg, dy = Math.cos(a1) * tg, nx = Math.cos(a1), ny = Math.sin(a1);
+      ctx.beginPath(); ctx.moveTo(tx + dx * 7, ty + dy * 7); ctx.lineTo(tx + nx * 5, ty + ny * 5); ctx.lineTo(tx - nx * 5, ty - ny * 5); ctx.closePath(); ctx.fill();
+      ctx.font = '12px ' + C('--font-mono'); ctx.textAlign = 'left';
+      const label = st.tag, tw = ctx.measureText(label).width, lx = Math.min(px + 18, W - tw - 8), ly = Math.max(py - 16, 16);
+      ctx.globalAlpha = act.k * .9; ctx.fillStyle = C('--surface'); ctx.fillRect(lx - 4, ly - 12, tw + 8, 17);
+      ctx.globalAlpha = act.k; ctx.fillStyle = C('--action'); ctx.fillText(label, lx, ly);
+      ctx.restore();
+    }
+    ctx.fillStyle = C('--action');
+    for (const pt of particles) {
+      ctx.globalAlpha = Math.max(0, 1 - pt.age / pt.life);
+      ctx.beginPath(); ctx.arc(X(pt.wx) + pt.ox, Y(pt.wy) + pt.oy, pt.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Warnbanner bei Kollision
+    if (isRec ? nowTouch.length : hits.length) {
+      const msg = nowTouch.length ? '⚠ Kollision mit ' + nowTouch.map(o => o.name).join(', ') : '⚠ Fahrt berührt ' + hits.length + (hits.length === 1 ? ' Hindernis' : ' Hindernisse') + ' (erste Berührung bei ' + hits[0].t.toFixed(1) + ' s)';
+      ctx.font = '600 12.5px ' + C('--font-body'); ctx.textAlign = 'left';
+      const tw = ctx.measureText(msg).width;
+      ctx.fillStyle = C('--danger'); ctx.globalAlpha = nowTouch.length ? 1 : .85;
+      ctx.fillRect(10, 10, Math.min(tw + 20, W - 20), 26);
+      ctx.globalAlpha = 1; ctx.fillStyle = C('--danger-fg'); ctx.fillText(msg, 20, 27, W - 40);
+    }
+
+    const bx = 14, by = H - 14, bl = g * s;
+    ctx.strokeStyle = C('--fg'); ctx.lineWidth = 2; ctx.beginPath();
+    ctx.moveTo(bx, by - 5); ctx.lineTo(bx, by); ctx.lineTo(bx + bl, by); ctx.lineTo(bx + bl, by - 5); ctx.stroke();
+    ctx.fillStyle = C('--fg'); ctx.font = '11px ' + C('--font-mono'); ctx.textAlign = 'left';
+    ctx.fillText(g >= 1000 ? (g / 1000) + ' m' : g + ' mm', bx + 2, by - 9);
+  }
+
+  function evIndex(time) { let idx = -1; for (let k = 0; k < model.steps.length; k++) { if (model.steps[k].t0 <= time + 1e-9) idx = k; else break; } return idx; }
+  function updateReadout() {
+    $('scrub').value = model.total > 0 ? Math.round(t / model.total * 1000) : 0;
+    $('time').textContent = t.toFixed(1) + ' s / ' + model.total.toFixed(1) + ' s';
+    const idx = evIndex(t);
+    if (idx !== activeIdx) {
+      activeIdx = idx;
+      document.querySelectorAll('#steps button').forEach((bt, i) => bt.classList.toggle('active', i === idx && t > 0));
+    }
+  }
+  function render() { draw(); updateReadout(); }
+
+  function normDeg(h) { h = ((h + 180) % 360 + 360) % 360 - 180; return h === -180 ? 180 : h; }
+
+  function renderNotes() {
+    const notes = $('notes'); notes.textContent = '';
+    for (const h of hits) {
+      const li = document.createElement('li'); li.className = 'hit';
+      const bt = document.createElement('button'); bt.type = 'button';
+      bt.textContent = '⚠ Kollision mit «' + h.o.name + '» bei ' + h.t.toFixed(1) + ' s' + (h.line ? ' (Zeile ' + h.line + ')' : ' (Startposition)');
+      bt.addEventListener('click', () => { stopPlay(); t = Math.min(model.total, h.t); syncTrigger(); render(); });
+      li.appendChild(bt); notes.appendChild(li);
+    }
+    for (const w of model.warnings) {
+      const li = document.createElement('li');
+      li.innerHTML = '<span class="ln"></span> <span class="msg"></span>';
+      li.querySelector('.ln').textContent = w.line ? 'Zeile ' + w.line + ':' : 'Hinweis:';
+      li.querySelector('.msg').textContent = w.msg;
+      notes.appendChild(li);
+    }
+    $('sHit').textContent = objects.some(o => o.obs) ? (hits.length ? hits.length + '× (erste bei ' + hits[0].t.toFixed(1) + ' s)' : 'keine') : 'keine Hindernisse';
+    $('sHit').style.color = hits.length ? 'var(--danger)' : '';
+  }
+
+  function rebuild() {
+    const defaults = {
+      start: { x: val('stX', 1181), y: val('stY', 300), h: val('stH', 0) }
+    };
+    model = parseCode(codeEl.value, defaults);
+    t = Math.min(t, model.total);
+    $('sPos').textContent = 'x ' + fmt(model.end.x) + ' mm, y ' + fmt(model.end.y) + ' mm';
+    $('sHead').textContent = fmt(normDeg(model.end.h)) + '°';
+    $('sLen').textContent = fmt(model.length) + ' mm';
+    $('sDur').textContent = model.total.toFixed(1) + ' s';
+    computeHits(); renderNotes();
+    if (mode === 'rec' && rec.startKey !== startKey()) recReset();
+    const ol = $('steps'); ol.textContent = '';
+    if (!model.steps.length) {
+      const li = document.createElement('li'); li.className = 'empty'; li.textContent = 'Keine Fahrbefehle im Code gefunden.'; ol.appendChild(li);
+    }
+    model.steps.forEach(st => {
+      const li = document.createElement('li'); const bt = document.createElement('button'); bt.type = 'button';
+      const a = document.createElement('span'); a.className = 'ln'; a.textContent = 'Z' + st.line;
+      const b = document.createElement('span'); b.className = 'lb'; b.textContent = st.label;
+      const c = document.createElement('span'); c.className = 'tm'; c.textContent = st.dur.toFixed(1) + ' s';
+      bt.append(a, b, c);
+      bt.addEventListener('click', () => { playing = false; setPlayLabel(); t = st.t0; syncTrigger(); render(); });
+      li.appendChild(bt); ol.appendChild(li);
+    });
+    activeIdx = -2;
+    const none = model.total <= 0;
+    $('play').disabled = none; $('restart').disabled = none; $('scrub').disabled = none;
+    syncTrigger();
+    render();
+  }
+
+  // ----- Objektliste -----
+  const objRefs = new Map();
+  function objChanged(light) { saveObjs(); if (!model) return; if (mode === 'rec') recSyncObjs(); computeHits(); renderNotes(); render(); if (!light) return; }
+  function renderObjList() {
+    const box = $('objs'); box.textContent = ''; objRefs.clear();
+    if (!objects.length) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = 'Noch keine Objekte.'; box.appendChild(p); }
+    for (const o of objects) {
+      const card = document.createElement('div'); card.className = 'obj' + (o.id === selId ? ' sel' : '');
+      const head = document.createElement('div'); head.className = 'obj-head';
+      const nm = document.createElement('input'); nm.type = 'text'; nm.value = o.name; nm.setAttribute('aria-label', 'Name');
+      nm.addEventListener('input', () => { o.name = nm.value || 'Objekt'; objChanged(); });
+      const lb = document.createElement('label'); lb.className = 'chk';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = o.obs;
+      cb.addEventListener('change', () => { o.obs = cb.checked; objChanged(); });
+      lb.append(cb, document.createTextNode(' Hindernis'));
+      const lm = document.createElement('label'); lm.className = 'chk';
+      const cm = document.createElement('input'); cm.type = 'checkbox'; cm.checked = !!o.mov;
+      cm.addEventListener('change', () => { o.mov = cm.checked; objChanged(); });
+      lm.append(cm, document.createTextNode(' Beweglich'));
+      const del = document.createElement('button'); del.type = 'button'; del.textContent = 'Löschen';
+      del.addEventListener('click', () => { objects = objects.filter(x => x !== o); if (selId === o.id) selId = null; saveObjs(); renderObjList(); objChanged(); });
+      head.append(nm, lb, lm, del);
+      const grid = document.createElement('div'); grid.className = 'obj-grid';
+      const refs = {};
+      for (const [key, text, min] of [['x', 'Mitte x', null], ['y', 'Mitte y', null], ['w', 'Breite', 1], ['h', 'Höhe', 1], ['r', 'Drehung (°)', null]]) {
+        const l = document.createElement('label'); l.append(document.createTextNode(text));
+        const inp = document.createElement('input'); inp.type = 'number'; inp.step = key === 'r' ? '5' : '10'; inp.value = o[key] || 0; if (min) inp.min = min;
+        inp.addEventListener('input', () => { const v = parseFloat(inp.value); if (Number.isFinite(v) && (!min || v >= min)) { o[key] = v; objChanged(); } });
+        l.appendChild(inp); grid.appendChild(l); refs[key] = inp;
+      }
+      objRefs.set(o.id, { card, refs });
+      card.addEventListener('focusin', () => { if (selId !== o.id) { selId = o.id; markSel(); render(); } });
+      card.append(head, grid); box.appendChild(card);
+    }
+  }
+  function markSel() { for (const [id, r] of objRefs) r.card.classList.toggle('sel', id === selId); }
+  $('addObj').addEventListener('click', () => {
+    const M = mat(), n = objects.length + 1;
+    const o = { id: nextId++, name: 'Objekt ' + n, x: Math.round(M.w / 2 + (n - 1) * 60), y: Math.round(M.h / 2 + (n - 1) * 40), w: 200, h: 200, r: 0, obs: true, mov: false };
+    objects.push(o); selId = o.id; saveObjs(); renderObjList(); objChanged();
+  });
+
+  // ----- Ziehen mit der Maus -----
+  function hitTest(px, py) {
+    const v = lastView; if (!v || !model) return null;
+    const w = toWorld(v, px, py), { rw, rl } = robotDims();
+    const sx = (model.start.x - v.cx) * v.s + v.W / 2, sy = v.H / 2 - (model.start.y - v.cy) * v.s;
+    if (Math.hypot(px - sx, py - sy) <= 11) return { kind: 'start', w };
+    const cur = curPose(), k = Math.max(1, 16 / (rw * v.s)), r = cur.h * Math.PI / 180;
+    const ex = w.x - cur.x, ey = w.y - cur.y;
+    const lx = ex * Math.cos(r) - ey * Math.sin(r), ly = ex * Math.sin(r) + ey * Math.cos(r);
+    if (Math.abs(lx) <= rw * k / 2 && Math.abs(ly) <= rl * k / 2) return { kind: 'robot', w };
+    for (let i = objects.length - 1; i >= 0; i--) { const o0 = objects[i], o = objNow(o0), q = (o.r || 0) * Math.PI / 180, ex2 = w.x - o.x, ey2 = w.y - o.y; const ox = ex2 * Math.cos(q) - ey2 * Math.sin(q), oy = ex2 * Math.sin(q) + ey2 * Math.cos(q); if (Math.abs(ox) <= o.w / 2 && Math.abs(oy) <= o.h / 2) return { kind: 'obj', o: o0, w }; }
+    return null;
+  }
+  const canvasPos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  let rebuildQueued = false;
+  function rebuildSoon() { if (rebuildQueued) return; rebuildQueued = true; requestAnimationFrame(() => { rebuildQueued = false; rebuild(); }); }
+
+  cv.addEventListener('pointerdown', e => {
+    if (!model || e.button > 0) return;
+    const [px, py] = canvasPos(e), h = hitTest(px, py);
+    if (!h) { if (selId !== null) { selId = null; markSel(); render(); } return; }
+    e.preventDefault();
+    if (playing) { stopPlay(); }
+    viewLock = lastView;
+    if (h.kind === 'obj') { selId = h.o.id; markSel(); drag = { kind: 'obj', o: h.o, ox: h.o.x - h.w.x, oy: h.o.y - h.w.y }; }
+    else drag = { kind: 'start', ox: model.start.x - h.w.x, oy: model.start.y - h.w.y };
+    cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; render();
+  });
+  cv.addEventListener('pointermove', e => {
+    const [px, py] = canvasPos(e);
+    if (!drag) { const h = hitTest(px, py); cv.style.cursor = h ? 'grab' : 'default'; return; }
+    const w = toWorld(viewLock, px, py), nx = Math.round(w.x + drag.ox), ny = Math.round(w.y + drag.oy);
+    if (drag.kind === 'obj') {
+      drag.o.x = nx; drag.o.y = ny;
+      const rs = rec.objs.get(drag.o.id); if (rs) { rs.x = nx; rs.y = ny; }
+      const r = objRefs.get(drag.o.id); if (r) { r.refs.x.value = nx; r.refs.y.value = ny; }
+      computeHits(); renderNotes(); render();
+    } else {
+      $('stX').value = nx; $('stY').value = ny; rebuildSoon();
+    }
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    const wasObj = drag.kind === 'obj'; drag = null; viewLock = null; cv.style.cursor = 'default';
+    if (wasObj) saveObjs(); else saveSettings();
+    render();
+  };
+  cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+
+  function setPlayLabel() { $('play').textContent = playing ? 'Pause' : 'Abspielen'; }
+  function stopPlay() { playing = false; setPlayLabel(); particles.length = 0; }
+  function tick(ts) {
+    if (!playing) return;
+    const dt = Math.min(0.1, (ts - last) / 1000); last = ts;
+    t = Math.min(model.total, t + dt * (+$('speedMul').value));
+    const cnt = actionCount(t);
+    for (let i = prevCnt; i < cnt; i++) spawn(model.actions[i], 18);
+    prevCnt = cnt;
+    const act = activeAction(t);
+    if (act && act.running) { spawnAcc += dt * 70; while (spawnAcc >= 1) { spawn(act.st, 1); spawnAcc -= 1; } }
+    for (const pt of particles) { pt.age += dt; pt.ox += pt.vx * dt; pt.oy += pt.vy * dt; pt.vy += 60 * dt; }
+    for (let i = particles.length - 1; i >= 0; i--) if (particles[i].age >= particles[i].life) particles.splice(i, 1);
+    if (t >= model.total) { playing = false; setPlayLabel(); }
+    render();
+    if (playing) requestAnimationFrame(tick); else particles.length = 0;
+  }
+
+  $('play').addEventListener('click', () => {
+    if (playing) { stopPlay(); render(); return; }
+    if (t >= model.total) { t = 0; syncTrigger(); }
+    playing = true; setPlayLabel(); last = performance.now(); requestAnimationFrame(tick);
+  });
+  $('restart').addEventListener('click', () => { stopPlay(); t = 0; syncTrigger(); render(); });
+  $('scrub').addEventListener('input', e => { stopPlay(); t = model.total * (+e.target.value) / 1000; syncTrigger(); render(); });
+  $('example').addEventListener('click', () => { codeEl.value = EXAMPLE; t = 0; onCode(); });
+
+  let timer = null;
+  function onCode() {
+    try { localStorage.setItem(KEY, codeEl.value); } catch (e) { /* optional */ }
+    saveSettings();
+    clearTimeout(timer); timer = setTimeout(rebuild, 150);
+  }
+  codeEl.addEventListener('input', onCode);
+  for (const id of ['stX', 'stY', 'stH']) $(id).addEventListener('input', onCode);
+  for (const id of ['rbW', 'rbL']) $(id).addEventListener('input', () => { saveSettings(); if (model) { computeHits(); renderNotes(); render(); } });
+  for (const id of ['matW', 'matH']) $(id).addEventListener('input', () => { saveSettings(); if (model) render(); });
+  $('matShow').addEventListener('change', () => { saveSettings(); render(); });
+  $('showNames').addEventListener('change', () => { saveSettings(); render(); });
+
+  // ----- Mattenbild: wird als Datei im Artifact abgelegt (Rückfall: Browserspeicher) -----
+  const MKEY = 'pybricks-fahrtvorschau-mat';
+  function loadMat(src) {
+    const im = new Image();
+    im.onload = () => { matImg = im; if (model) render(); };
+    im.onerror = () => { /* Bild nicht ladbar: ohne Bild weiter */ };
+    im.src = src;
+  }
+  function encodeMat(im, maxW, q) {
+    const sc = Math.min(1, maxW / im.naturalWidth), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(im.naturalWidth * sc)); c.height = Math.max(1, Math.round(im.naturalHeight * sc));
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    return c;
+  }
+  $('matFile').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      const im = new Image();
+      im.onload = async () => {
+        matImg = im; $('matShow').checked = true; render();
+        let ok = false;
+        if (assetsApi) {
+          try {
+            const blob = await new Promise(res => encodeMat(im, 3000).toBlob(res, 'image/jpeg', 0.9));
+            const up = await assetsApi.upload(blob);
+            matAssetId = up.id; ok = true;
+            try { localStorage.removeItem(MKEY); } catch (e2) { /* optional */ }
+          } catch (err) { setStatus('Das Bild konnte nicht hochgeladen werden, es bleibt nur in diesem Browser.', true); }
+        }
+        if (!ok) {
+          matAssetId = null;
+          try { localStorage.setItem(MKEY, encodeMat(im, 1600).toDataURL('image/jpeg', 0.8)); } catch (e2) { setStatus('Das Bild ist zu groß für den Browserspeicher und wird nicht gesichert.', true); }
+        }
+        saveSettings();
+      };
+      im.onerror = () => { const li = document.createElement('li'); li.textContent = 'Das Bild konnte nicht gelesen werden.'; $('notes').appendChild(li); };
+      im.src = rd.result;
+    };
+    rd.readAsDataURL(f);
+  });
+  $('matClear').addEventListener('click', () => {
+    matImg = null; matAssetId = null; $('matFile').value = '';
+    try { localStorage.removeItem(MKEY); } catch (e) { /* optional */ }
+    saveSettings(); render();
+  });
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(cv.clientWidth * dpr); cv.height = Math.round(cv.clientHeight * dpr);
+    if (model) draw();
+  }
+  new ResizeObserver(resize).observe($('stage'));
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => model && draw());
+  new MutationObserver(() => model && draw()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  // ----- Aufzeichnen-Modus: Roboter wie bei der Fernsteuerung live fahren -----
+  const KEYS = ['w', 'a', 's', 'd', 'q', 'e', 'y', 'x'];
+  const recNum = (id, d) => Math.max(1, val(id, d));
+  const startKey = () => val('stX', 1181) + ',' + val('stY', 300) + ',' + val('stH', 0);
+  let recRaf = 0, msgTimer = 0;
+  function recMsg(text) { const el = $('recMsg'); el.textContent = text; clearTimeout(msgTimer); msgTimer = setTimeout(() => { el.textContent = ''; }, 4000); }
+  function recSyncObjs() { rec.objs = new Map(); for (const o of objects) if (o.mov) rec.objs.set(o.id, { x: o.x, y: o.y }); }
+  function recReset() {
+    rec.on = false; rec.keys.clear();
+    rec.pose = { ...model.start }; rec.trail = [{ x: model.start.x, y: model.start.y }]; rec.act = null;
+    rec.cur = { d: 0, a: 0, l: 0, r: 0 }; rec.startKey = startKey(); recSyncObjs(); particles.length = 0;
+    updateRecUI();
+  }
+  function updateRecUI() {
+    $('recDot').textContent = rec.on ? 'Aufnahme läuft' : 'Aufnahme aus'; $('recDot').classList.toggle('on', rec.on);
+    $('recToggle').textContent = rec.on ? 'Aufnahme beenden' : 'Aufnahme starten';
+  }
+  function recToggle() {
+    if (!rec.on) { rec.on = true; rec.cur = { d: 0, a: 0, l: 0, r: 0 }; }
+    else {
+      rec.on = false;
+      const c = rec.cur, sp = Math.round(recNum('recA', 200)), ln = [];
+      const d = Math.round(c.d), a = Math.round(c.a), l = Math.round(c.l), r = Math.round(c.r);
+      if (d) ln.push('move(' + d + ')');
+      if (a) ln.push('turn(' + a + ')');
+      if (l) ln.push('lmk.run_angle(' + sp + ', ' + l + ')');
+      if (r) ln.push('rmk.run_angle(' + sp + ', ' + r + ')');
+      if (ln.length) { if (rec.lines.length) rec.lines.push(''); rec.lines.push(...ln); recMsg('Aufnahme gespeichert: ' + ln.length + (ln.length === 1 ? ' Befehl.' : ' Befehle.')); }
+      else recMsg('Nichts aufgenommen, es wurde nichts gefahren.');
+      $('recOut').value = rec.lines.join('\n');
+    }
+    updateRecUI();
+  }
+  function recTick(ts) {
+    recRaf = 0; if (mode !== 'rec' || !model) return;
+    const dt = Math.min(0.05, Math.max(0, (ts - rec.last) / 1000) || 0); rec.last = ts;
+    const k = rec.keys, V = recNum('recV', 200), W = recNum('recW', 90), AV = recNum('recA', 200);
+    const v = ((k.has('w') ? 1 : 0) - (k.has('s') ? 1 : 0)) * V, w = ((k.has('d') ? 1 : 0) - (k.has('a') ? 1 : 0)) * W;
+    const { rw, rl } = robotDims();
+    if ((v || w) && dt > 0) {
+      const L = v * dt, dh = w * dt, n = Math.max(1, Math.ceil(Math.max(Math.abs(L) / 6, Math.abs(dh) / 1.5)));
+      for (let i = 0; i < n; i++) {
+        rec.pose = applyMove(rec.pose, L / n, dh / n);
+        for (const o of objects) {
+          const s = rec.objs.get(o.id); if (!s) continue;
+          const q = { x: s.x, y: s.y, w: o.w, h: o.h, r: o.r };
+          if (overlaps(rec.pose, rw, rl, q)) { const pu = pushOut(rec.pose, rw, rl, q); if (pu) { s.x += pu.x; s.y += pu.y; } }
+        }
+      }
+      const lt = rec.trail[rec.trail.length - 1];
+      if (Math.hypot(rec.pose.x - lt.x, rec.pose.y - lt.y) > 4) { rec.trail.push({ x: rec.pose.x, y: rec.pose.y }); if (rec.trail.length > 6000) rec.trail.splice(0, 1000); }
+      if (rec.on) { rec.cur.d += L; rec.cur.a += dh; }
+    }
+    const la = (k.has('q') ? 1 : 0) - (k.has('e') ? 1 : 0), ra = (k.has('y') ? 1 : 0) - (k.has('x') ? 1 : 0);
+    if (la || ra) {
+      if (rec.on) { rec.cur.l += la * AV * dt; rec.cur.r += ra * AV * dt; }
+      const side = la ? 'lmk' : 'rmk', dir = la || ra;
+      rec.act = { st: { obj: side, dir, tag: side + (dir > 0 ? ' ↻' : ' ↺'), p0: { ...rec.pose }, t0: 0, dur: 0 }, running: true, k: 1 };
+      rec.acc += dt * 70; while (rec.acc >= 1) { spawn(rec.act.st, 1); rec.acc -= 1; }
+    } else rec.act = null;
+    for (const pt of particles) { pt.age += dt; pt.ox += pt.vx * dt; pt.oy += pt.vy * dt; pt.vy += 60 * dt; }
+    for (let i = particles.length - 1; i >= 0; i--) if (particles[i].age >= particles[i].life) particles.splice(i, 1);
+    document.querySelectorAll('#keys .key[data-k]').forEach(b => { const kk = b.dataset.k; b.classList.toggle('on', kk === 'r' ? rec.on : k.has(kk)); });
+    const c = rec.cur;
+    $('recInfo').textContent = rec.on
+      ? 'Summe: ' + Math.round(c.d) + ' mm, ' + Math.round(c.a) + '°, lmk ' + Math.round(c.l) + '°, rmk ' + Math.round(c.r) + '°'
+      : 'x ' + Math.round(rec.pose.x) + ' mm, y ' + Math.round(rec.pose.y) + ' mm, ' + Math.round(((rec.pose.h % 360) + 360) % 360) + '°';
+    draw();
+    recRaf = requestAnimationFrame(recTick);
+  }
+  function setMode(m) {
+    if (m === mode || !model) return;
+    stopPlay();
+    if (mode === 'rec' && rec.on) recToggle();
+    mode = m; rec.keys.clear();
+    $('recUI').hidden = m !== 'rec'; $('playUI').hidden = m === 'rec';
+    $('tabPlay').classList.toggle('on', m === 'play'); $('tabRec').classList.toggle('on', m === 'rec');
+    $('tabPlay').setAttribute('aria-pressed', m === 'play'); $('tabRec').setAttribute('aria-pressed', m === 'rec');
+    if (m === 'rec') {
+      if (rec.startKey !== startKey()) recReset(); else recSyncObjs();
+      updateRecUI(); rec.last = performance.now();
+      if (!recRaf) recRaf = requestAnimationFrame(recTick);
+    } else { particles.length = 0; render(); }
+  }
+  $('tabPlay').addEventListener('click', () => setMode('play'));
+  $('tabRec').addEventListener('click', () => setMode('rec'));
+  window.addEventListener('keydown', e => {
+    if (mode !== 'rec' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest && e.target.closest('input, textarea, select')) return;
+    const key = (e.key || '').toLowerCase();
+    if (KEYS.includes(key)) { e.preventDefault(); rec.keys.add(key); }
+    else if (key === 'r') { e.preventDefault(); if (!e.repeat) recToggle(); }
+  });
+  window.addEventListener('keyup', e => { rec.keys.delete((e.key || '').toLowerCase()); });
+  window.addEventListener('blur', () => rec.keys.clear());
+  document.querySelectorAll('#keys .key[data-k]').forEach(b => {
+    const kk = b.dataset.k;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); if (kk === 'r') recToggle(); else rec.keys.add(kk); });
+    const up = () => { if (kk !== 'r') rec.keys.delete(kk); };
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  });
+  $('recToggle').addEventListener('click', recToggle);
+  $('recReset').addEventListener('click', () => { recReset(); });
+  const needLines = () => { if (!rec.lines.length) { recMsg('Es ist noch nichts aufgenommen.'); return false; } return true; };
+  $('recAppend').addEventListener('click', () => {
+    if (!needLines()) return;
+    codeEl.value = codeEl.value.replace(/\s*$/, '') + '\n' + rec.lines.join('\n') + '\n'; onCode(); recMsg('An den Code angehängt. Wechsle zu „Wiedergabe“, um die Fahrt zu sehen.');
+  });
+  $('recReplace').addEventListener('click', () => {
+    if (!needLines()) return;
+    codeEl.value = rec.lines.join('\n') + '\n'; onCode(); recMsg('Der Code wurde ersetzt.');
+  });
+  $('recCopy').addEventListener('click', () => {
+    if (!needLines()) return;
+    const ta = $('recOut');
+    const fb = () => { ta.focus(); ta.select(); recMsg('Zum Kopieren Strg+C bzw. Cmd+C drücken.'); };
+    try { navigator.clipboard.writeText(ta.value).then(() => recMsg('Kopiert.'), fb); } catch (e) { fb(); }
+  });
+  $('recClear').addEventListener('click', () => { rec.lines = []; $('recOut').value = ''; recMsg('Ausgabe geleert.'); });
+
+  renderObjList(); resize(); rebuild();
+  // ----- Arbeitsstand sichern: Datenbank des Artifacts, Rückfall Browserspeicher -----
+  const WS = 'workspace/main';
+  function setStatus(text, bad) { const el = $('saveStatus'); el.textContent = text; el.classList.toggle('err', !!bad); }
+  const hhmm = d => new Date(d).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  function snapshot() {
+    const set = {}; for (const id of NUM_IDS) set[id] = $(id).value;
+    set.matShow = $('matShow').checked; set.showNames = $('showNames').checked;
+    return {
+      v: 1, savedAt: Date.now(), code: codeEl.value, set, matAsset: matAssetId || null,
+      objects: objects.map(({ name, x, y, w, h, r, obs, mov }) => ({ name, x, y, w, h, r: r || 0, obs: !!obs, mov: !!mov }))
+    };
+  }
+  function applySnapshot(s) {
+    suppress = true;
+    try {
+      if (typeof s.code === 'string') codeEl.value = s.code;
+      const st = s.set || {};
+      for (const id of NUM_IDS) if (st[id] !== undefined) $(id).value = st[id];
+      if (st.matShow !== undefined) $('matShow').checked = !!st.matShow;
+      if (st.showNames !== undefined) $('showNames').checked = !!st.showNames;
+      if (Array.isArray(s.objects)) {
+        objects = s.objects.filter(o => o && Number.isFinite(o.x) && Number.isFinite(o.y) && o.w > 0 && o.h > 0)
+          .map(o => ({ id: nextId++, name: String(o.name || 'Objekt'), x: o.x, y: o.y, w: o.w, h: o.h, r: Number.isFinite(o.r) ? o.r : 0, obs: !!o.obs, mov: !!o.mov }));
+        selId = null; renderObjList();
+      }
+      matAssetId = typeof s.matAsset === 'string' ? s.matAsset : null;
+      if (matAssetId) loadMat('/_blob/' + matAssetId);
+      else {
+        let m = null; try { m = localStorage.getItem(MKEY); } catch (e) { /* optional */ }
+        if (m) loadMat(m); else matImg = null;
+      }
+      t = 0; rebuild();
+      try { localStorage.setItem(KEY, codeEl.value); } catch (e) { /* optional */ }
+      saveSettings(); saveObjs();
+    } finally { suppress = false; }
+  }
+  function scheduleSave() {
+    if (!ready || suppress) return;
+    dirty = true;
+    if (store) setStatus('Änderungen noch nicht gesichert …');
+    clearTimeout(saveTimer); saveTimer = setTimeout(doSave, 1500);
+  }
+  async function doSave() {
+    clearTimeout(saveTimer);
+    if (!store) { setStatus('Nur in diesem Browser gespeichert. Der Online-Speicher ist hier nicht verfügbar.', false); return; }
+    try {
+      const s = snapshot(); await store.doc(WS).set(s); dirty = false;
+      setStatus('Gesichert um ' + hhmm(s.savedAt) + '. Beim Öffnen wird alles wieder aufgebaut.');
+    } catch (e) { setStatus('Sichern fehlgeschlagen' + (e && e.code ? ' (' + e.code + ')' : '') + '. Der Stand bleibt in diesem Browser.', true); }
+  }
+  $('saveNow').addEventListener('click', doSave);
+  window.addEventListener('beforeunload', () => { if (dirty && store) doSave(); });
+  (async () => {
+    try { if (window.claude && window.claude.use) { store = await window.claude.use('db'); assetsApi = await window.claude.use('assets'); } } catch (e) { store = null; assetsApi = null; }
+    if (store) {
+      try {
+        const snap = await store.doc(WS).get();
+        if (snap.exists) { applySnapshot(snap.data()); setStatus('Gesicherter Stand vom ' + new Date(snap.data().savedAt || Date.now()).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) + ' geladen.'); }
+        else setStatus('Noch nichts gesichert. Änderungen werden automatisch gesichert.');
+      } catch (e) { setStatus('Der gesicherte Stand konnte nicht gelesen werden.', true); }
+    } else {
+      let m = null; try { m = localStorage.getItem(MKEY); } catch (e) { /* optional */ }
+      if (m) loadMat(m);
+      setStatus('Nur in diesem Browser gespeichert. Der Online-Speicher ist hier nicht verfügbar.');
+    }
+    ready = true;
+  })();
+  window.__sim = { rec, setMode, tracks: () => [...tracks.entries()].map(([k,v]) => [k, v.length, v[0], v[v.length-1], v.slice(0,4)]), rebuild, get model() { return model; }, get hits() { return hits; }, objects: () => objects };
+})();
+</script>
+
+</body></html>
